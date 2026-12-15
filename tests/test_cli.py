@@ -31,3 +31,17 @@ def await_in_thread(fn):
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(1) as pool:
         return pool.submit(fn).result()
+
+
+@pytest.mark.parametrize("argv, out", [
+    (["loadtest", "overdraw", "--quick"], "results/tmp"),
+    (["loadtest", "all"], "results"),
+    (["loadtest", "all", "--quick", "--out", "elsewhere"], "elsewhere"),
+    (["smoke", "--replay"], "results/tmp/smoke-replay.json"),
+    (["smoke"], "results/smoke.json"),
+])
+def test_quick_and_replayed_runs_do_not_overwrite_the_committed_results(argv, out):
+    from meterline.cli import build_parser, default_out
+    args = build_parser().parse_args(argv)
+    default_out(args)
+    assert args.out == out

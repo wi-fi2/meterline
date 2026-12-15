@@ -112,7 +112,18 @@ def cmd_mcp(args):
     asyncio.run(serve(_cfg(args).database_url))
 
 
-def main(argv: list[str] | None = None) -> None:
+SCRATCH = "results/tmp"  # gitignored: quick and replayed runs land here, never over the committed results
+
+
+def default_out(args) -> None:
+    """Fill in --out when it was not given. Only a full load test or a live smoke run writes to results/."""
+    if args.cmd == "loadtest" and args.out is None:
+        args.out = SCRATCH if args.quick else "results"
+    elif args.cmd == "smoke" and args.out is None:
+        args.out = f"{SCRATCH}/smoke-replay.json" if args.replay else "results/smoke.json"
+
+
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="meterline", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
@@ -153,16 +164,16 @@ def main(argv: list[str] | None = None) -> None:
 
     s = sub.add_parser("loadtest", help="run the concurrency experiments against the mock upstream")
     s.add_argument("experiment", choices=["overdraw", "faults", "latency", "overhead", "all"])
-    s.add_argument("--out", default="results")
+    s.add_argument("--out", help=f"directory for the JSON (default: results, or {SCRATCH} with --quick)")
     s.add_argument("--seeds", type=int, default=5)
-    s.add_argument("--quick", action="store_true", help="small sizes, for CI")
+    s.add_argument("--quick", action="store_true", help=f"small sizes, for CI; writes to {SCRATCH} unless --out is given")
     s.set_defaults(fn=cmd_loadtest)
 
     s = sub.add_parser("smoke", help="live-provider integration test (needs API keys; responses cached on disk)")
     s.add_argument("--config", default="examples/live.toml")
     s.add_argument("--n", type=int, default=20)
     s.add_argument("--cache", default="data/live_cache")
-    s.add_argument("--out", default="results/smoke.json")
+    s.add_argument("--out", help=f"default: results/smoke.json, or {SCRATCH}/smoke-replay.json with --replay")
     s.add_argument("--replay", action="store_true", help="use only cached responses (no network, no keys)")
     s.add_argument("--n-fallback", type=int, default=5)
     s.add_argument("--max-tokens", type=int, default=512)
@@ -172,7 +183,12 @@ def main(argv: list[str] | None = None) -> None:
     s = with_config(sub.add_parser("mcp", help="read-only MCP server (stdio) exposing per-customer usage"))
     s.set_defaults(fn=cmd_mcp)
 
-    args = p.parse_args(argv)
+    return p
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
+    default_out(args)
     args.fn(args)
 
 

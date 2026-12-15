@@ -73,9 +73,13 @@ instances of both itself.
 ```bash
 pip install -e .
 meterline loadtest overdraw --quick     # 40 concurrent streams against a balance for 10, both designs
-# {"seed": 0, "mode": "naive",   "served": 40, "refused_402": 0,  "charges_overdrawing": ..., "overdrawn_paise": ...}
-# {"seed": 0, "mode": "reserve", "served": ...,  "refused_402": ..., "charges_overdrawing": 0, "overdrawn_paise": 0}
+# {"seed": 0, "mode": "naive",   "served": 40,  "refused_402": 0,   "charges_overdrawing": ..., "overdrawn_paise": ..., ...}
+# {"seed": 0, "mode": "reserve", "served": ..., "refused_402": ..., "charges_overdrawing": 0,   "overdrawn_paise": 0, ...}
+# wrote results/tmp/overdraw.json
 ```
+
+`--quick` writes to `results/tmp/` (gitignored), so it never overwrites the committed results; pass
+`--out` to choose another directory.
 
 Or run the pieces by hand, with Postgres and Redis already running:
 
@@ -337,6 +341,7 @@ cd sdk/ts && npm ci && npm test && npm run typecheck
 ```
 
 Live smoke test, with keys in the environment (`GROQ_API_KEY`, `GEMINI_API_KEY`), never in a file
-here: `meterline smoke --n 30`. Without keys, `meterline smoke --replay` reruns it from the cache.
+here: `meterline smoke --n 30`. Without keys, `meterline smoke --replay` reruns it from the cache and writes
+`results/tmp/smoke-replay.json`, leaving the recorded `results/smoke.json` alone.
 
 MIT licence.
