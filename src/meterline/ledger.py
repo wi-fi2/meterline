@@ -137,7 +137,8 @@ class Ledger:
             raise ValueError("top-up must be positive")
         try:
             async with self.conn.transaction(), self.conn.cursor() as cur:
-                return await self._entry(cur, f"topup:{topup_id}", f"top-up {customer}",
+                # Top-up ids are the caller's, so they are unique per customer, not globally.
+                return await self._entry(cur, f"topup:{customer}:{topup_id}", f"top-up {customer}",
                                          [("cash", amount), (f"wallet:{customer}", -amount)]) is not None
         except Exception:
             self._accounts.clear()  # an account created in a rolled-back transaction does not exist

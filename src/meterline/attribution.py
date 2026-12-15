@@ -29,11 +29,11 @@ MARGIN = MONEY_PER_ATTEMPT.format(customer_filter="") + """
 SELECT u.customer_id,
        count(*)                                        AS attempts,
        count(*) FILTER (WHERE u.status = 'completed')  AS completed,
-       coalesce(sum(u.prompt_tokens), 0)               AS prompt_tokens,
-       coalesce(sum(u.completion_tokens), 0)           AS completion_tokens,
-       sum(m.revenue)                                  AS revenue_paise,
-       sum(m.cost)                                     AS cost_paise,
-       sum(u.uncollected_paise)                        AS uncollected_paise
+       coalesce(sum(u.prompt_tokens), 0)::bigint             AS prompt_tokens,
+       coalesce(sum(u.completion_tokens), 0)::bigint         AS completion_tokens,
+       sum(m.revenue)::bigint                                AS revenue_paise,
+       sum(m.cost)::bigint                                   AS cost_paise,
+       sum(u.uncollected_paise)::bigint                      AS uncollected_paise
 FROM usage u JOIN money m USING (attempt_id)
 GROUP BY u.customer_id
 ORDER BY revenue_paise DESC
@@ -41,8 +41,8 @@ ORDER BY revenue_paise DESC
 
 INVOICE_LINES = MONEY_PER_ATTEMPT.format(customer_filter="AND u.customer_id = %(customer)s") + """
 SELECT u.model, coalesce(u.agent_id, '-') AS agent_id, coalesce(u.tool, '-') AS tool,
-       count(*) AS requests, coalesce(sum(u.prompt_tokens), 0), coalesce(sum(u.completion_tokens), 0),
-       sum(m.revenue) AS amount_paise
+       count(*) AS requests, coalesce(sum(u.prompt_tokens), 0)::bigint, coalesce(sum(u.completion_tokens), 0)::bigint,
+       sum(m.revenue)::bigint AS amount_paise
 FROM usage u JOIN money m USING (attempt_id)
 WHERE m.revenue > 0
 GROUP BY 1, 2, 3

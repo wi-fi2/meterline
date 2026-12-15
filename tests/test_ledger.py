@@ -31,6 +31,12 @@ async def test_topups_and_usage_move_the_balance_and_the_books_balance(ledger):
     assert await ledger.trial_balance() == 0
 
 
+async def test_topup_ids_are_scoped_to_their_customer(ledger):
+    assert await ledger.topup("acme", "first", 100)
+    assert await ledger.topup("globex", "first", 200)
+    assert (await ledger.balance("acme"), await ledger.balance("globex")) == (100, 200)
+
+
 async def test_rows_are_append_only(ledger):
     await ledger.topup("acme", "t1", 1000)
     for sql in ("UPDATE postings SET amount = amount * 2", "DELETE FROM journal", "TRUNCATE usage"):
