@@ -1,13 +1,11 @@
 import asyncio
 import contextlib
 import os
-import threading
 import time
 import uuid
 
 import psycopg
 import pytest
-import uvicorn
 
 from meterline import devservices
 from meterline.reserve import connect
@@ -52,36 +50,10 @@ async def r(redis_server):
     await client.aclose()
 
 
-class Server:
-    """A uvicorn app on a free port in a background thread."""
-
-    def __init__(self, app):
-        self.port = devservices.free_port()
-        self.server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="critical", lifespan="on"))
-        self.thread = threading.Thread(target=self.server.run, daemon=True)
-
-    @property
-    def url(self) -> str:
-        return f"http://127.0.0.1:{self.port}"
-
-    def __enter__(self):
-        self.thread.start()
-        end = time.time() + 20
-        while not self.server.started:
-            if time.time() > end:
-                raise TimeoutError("server did not start")
-            time.sleep(0.02)
-        return self
-
-    def __exit__(self, *exc):
-        self.server.should_exit = True
-        self.thread.join(10)
-
-
 @pytest.fixture
 def serve():
     with contextlib.ExitStack() as stack:
-        yield lambda app: stack.enter_context(Server(app))
+        yield lambda app: stack.enter_context(devservices.ThreadServer(app))
 
 
 async def eventually(check, timeout: float = 5.0):

@@ -368,7 +368,8 @@ async def faults(pg: str, rd: str, out: Path, seeds: int, n: int, max_tokens: in
                    "responses_completed": sum(r.completed for r in results), "replayed": sum(r.replayed for r in results),
                    "refused_402": sum(r.status == 402 for r in results),
                    "gave_up": sum(not r.completed and r.status != 402 and r.error != "client_aborted" for r in results),
-                   "provider_calls": provider, "customers": per_customer, **b}
+                   "provider_calls": provider, "customers": per_customer, **b,
+                   "unanswered": [asdict(r) for r in results if not r.completed and r.status != 402 and r.error != "client_aborted"]}
             print(json.dumps({"seed": seed, "mode": mode, "completed": run["responses_completed"],
                               "keys_charged_twice": run["keys_charged_twice_or_more"], "overdrawing": run["charges_overdrawing"],
                               "overdrawn": {c: v["overdrawn_paise"] for c, v in per_customer.items()},

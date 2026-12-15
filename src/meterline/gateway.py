@@ -2,8 +2,9 @@
 
 One request's life in the default `reserve` mode:
 
-1. Estimate prompt tokens locally and price the worst case: the prompt bound plus max_tokens of
-   output at the model's sell price. Reserve that amount (one Lua script). Not enough balance: 402.
+1. Estimate prompt tokens locally and price the worst case: the prompt bound (plus the largest
+   calibrated per-deployment prompt overhead) and max_tokens of output, at the model's sell price.
+   Reserve that amount (one Lua script). Not enough balance: 402.
 2. Open the upstream stream, falling back across deployments on 429/5xx before the first token.
    No deployment answers: release the hold, return the error.
 3. Relay the stream. When it ends, settle (one Lua script) at the provider-reported usage:
@@ -32,7 +33,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 
 from .config import Config
 from .ledger import Ledger, drain_outbox, recover_processing
-from .prices import Model, prompt_bound
+from .prices import Model
 from .reserve import NaiveWallet, Wallet, connect
 from .tokens import count_messages, count_text
 from .upstream import Breaker, Cache, Stream, UpstreamError, classify, open_stream
@@ -113,8 +114,7 @@ class Metering:
         if not call.customer:
             return error(400, "missing_customer", "send the customer id in the X-Customer-Id header")
         call.est_prompt = count_messages(call.messages)
-        bound = prompt_bound(call.est_prompt, self.cfg.prompt_margin, self.cfg.prompt_pad)
-        call.hold = call.model.price(bound, call.max_tokens)
+        call.hold = call.model.hold(call.est_prompt, call.max_tokens, self.cfg.prompt_margin, self.cfg.prompt_pad)
         if self.cfg.mode == "naive":
             available = await self.naive.available(call.customer)
             if available < call.hold:
@@ -146,6 +146,8 @@ class Metering:
         if s.status != "ok":
             log.error("settle found no hold for attempt %s (swept?); %d paise not charged", call.attempt, price)
         call.settled = {"charged_paise": s.charged, "uncollected_paise": s.uncollected, "balance_paise": s.balance}
+        if call.stream and call.stream.attempts:
+            call.settled["failed_attempts"] = call.stream.attempts
 
 
 async def relay(call: Call, metering: Metering):

@@ -26,6 +26,7 @@ class Deployment:
     cost_out: int
     api_base: str | None = None
     api_key_env: str | None = None
+    prompt_overhead: int = 0  # tokens the provider adds to every prompt (chat template, system preamble); see `meterline smoke`
 
     def cost(self, prompt_tokens: int, completion_tokens: int) -> int:
         return amount(self.cost_in, self.cost_out, prompt_tokens, completion_tokens)
@@ -44,6 +45,11 @@ class Model:
 
     def price(self, prompt_tokens: int, completion_tokens: int) -> int:
         return amount(self.sell_in, self.sell_out, prompt_tokens, completion_tokens)
+
+    def hold(self, est_prompt: int, max_tokens: int, margin: float, pad: int) -> int:
+        """Worst-case price: whichever deployment serves, the prompt bound plus a full max_tokens of output."""
+        overhead = max((d.prompt_overhead for d in self.deployments), default=0)
+        return self.price(prompt_bound(est_prompt, margin, pad) + overhead, max_tokens)
 
 
 def prompt_bound(estimate: int, margin: float, pad: int) -> int:

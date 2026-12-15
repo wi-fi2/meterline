@@ -1,0 +1,17 @@
+{
+  "name": "meterline-client",
+  "version": "0.1.0",
+  "description": "Minimal TypeScript client for the meterline gateway: fetch + SSE, no runtime dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.ts",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "test": "node --test test/",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

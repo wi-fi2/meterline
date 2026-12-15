@@ -64,3 +64,32 @@ def redis():
     finally:
         proc.terminate()
         proc.wait()
+
+
+class ThreadServer:
+    """An ASGI app under uvicorn on a free port in a background thread (tests, smoke runs)."""
+
+    def __init__(self, app):
+        import threading
+
+        import uvicorn
+        self.port = free_port()
+        self.server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="critical", lifespan="on"))
+        self.thread = threading.Thread(target=self.server.run, daemon=True)
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    def __enter__(self):
+        self.thread.start()
+        end = time.time() + 30
+        while not self.server.started:
+            if time.time() > end or not self.thread.is_alive():
+                raise TimeoutError("server did not start")
+            time.sleep(0.02)
+        return self
+
+    def __exit__(self, *exc):
+        self.server.should_exit = True
+        self.thread.join(15)

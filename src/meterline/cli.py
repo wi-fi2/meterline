@@ -164,6 +164,9 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--cache", default="data/live_cache")
     s.add_argument("--out", default="results/smoke.json")
     s.add_argument("--replay", action="store_true", help="use only cached responses (no network, no keys)")
+    s.add_argument("--n-fallback", type=int, default=5)
+    s.add_argument("--max-tokens", type=int, default=512)
+    s.add_argument("--pause", type=float, default=3.0, help="seconds between live requests (free-tier rate limits)")
     s.set_defaults(fn=cmd_smoke)
 
     s = with_config(sub.add_parser("mcp", help="read-only MCP server (stdio) exposing per-customer usage"))
