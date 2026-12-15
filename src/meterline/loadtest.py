@@ -496,8 +496,8 @@ async def overhead(pg: str, rd: str, n: int, concurrency_levels=(1, 20)) -> dict
 async def run(args) -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="ml-lt-"))
     with contextlib.ExitStack() as stack:
+        work = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="ml-lt-")))  # configs and process logs
         pg = os.environ.get("DATABASE_URL") or stack.enter_context(devservices.postgres())
         rd = os.environ.get("REDIS_URL") or stack.enter_context(devservices.redis())
         q = args.quick
