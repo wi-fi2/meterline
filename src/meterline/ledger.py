@@ -13,9 +13,13 @@ its upstream cost debits cogs and credits the deployment's payable.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 
 import psycopg
+
+log = logging.getLogger("meterline")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS accounts (
@@ -96,8 +100,17 @@ def _kind(name: str) -> str:
 
 
 class Ledger:
+    """One Postgres connection.
+
+    A psycopg connection runs one transaction at a time: a second `transaction()` opened by another
+    task on the same connection nests as a savepoint inside the first and commits or rolls back
+    with it. So every method takes the lock, and the gateway gives the outbox drainer and the HTTP
+    handlers a Ledger (a connection) each, so a top-up never waits behind a drain.
+    """
+
     def __init__(self, conn: psycopg.AsyncConnection):
         self.conn = conn
+        self.lock = asyncio.Lock()
         self._accounts: dict[str, int] = {}
 
     @classmethod
@@ -136,7 +149,7 @@ class Ledger:
         if amount <= 0:
             raise ValueError("top-up must be positive")
         try:
-            async with self.conn.transaction(), self.conn.cursor() as cur:
+            async with self.lock, self.conn.transaction(), self.conn.cursor() as cur:
                 # Top-up ids are the caller's, so they are unique per customer, not globally.
                 return await self._entry(cur, f"topup:{customer}:{topup_id}", f"top-up {customer}",
                                          [("cash", amount), (f"wallet:{customer}", -amount)]) is not None
@@ -150,7 +163,8 @@ class Ledger:
         Idempotent on attempt_id. Returns False when the record was already written.
         """
         try:
-            return await self._record_usage(rec)
+            async with self.lock:
+                return await self._record_usage(rec)
         except Exception:
             self._accounts.clear()
             raise
@@ -175,24 +189,27 @@ class Ledger:
 
     async def balance(self, customer: str) -> int:
         """What the customer has left: minus the sum of their wallet's postings (a credit balance)."""
-        cur = await self.conn.execute(
-            "SELECT -coalesce(sum(p.amount), 0) FROM postings p JOIN accounts a ON a.id = p.account_id WHERE a.name = %s",
-            (f"wallet:{customer}",))
-        return int((await cur.fetchone())[0])
+        async with self.lock:
+            cur = await self.conn.execute(
+                "SELECT -coalesce(sum(p.amount), 0) FROM postings p JOIN accounts a ON a.id = p.account_id WHERE a.name = %s",
+                (f"wallet:{customer}",))
+            return int((await cur.fetchone())[0])
 
     async def trial_balance(self) -> int:
         """Sum of every posting. Anything but zero means the books are broken."""
-        cur = await self.conn.execute("SELECT coalesce(sum(amount), 0) FROM postings")
-        return int((await cur.fetchone())[0])
+        async with self.lock:
+            cur = await self.conn.execute("SELECT coalesce(sum(amount), 0) FROM postings")
+            return int((await cur.fetchone())[0])
 
 
 async def drain_outbox(r, keys, ledger: Ledger, batch: int = 200) -> int:
     """Move usage records from the Redis outbox into Postgres. At-least-once, idempotent on attempt_id.
 
     A record is moved to a processing list before it is written and removed only after the write
-    commits, so a crash in between leaves it there to be retried (`recover=True` on startup).
+    commits. A failed write or a crash in between leaves it there, and the next drain writes it
+    first, before taking anything new from the outbox.
     """
-    n = 0
+    n = await recover_processing(r, keys, ledger)
     for _ in range(batch):
         raw = await r.lmove(keys.outbox, keys.processing, "LEFT", "RIGHT")
         if raw is None:
@@ -204,9 +221,24 @@ async def drain_outbox(r, keys, ledger: Ledger, batch: int = 200) -> int:
 
 
 async def recover_processing(r, keys, ledger: Ledger) -> int:
+    """Write the records left in the processing list by a failed write or a crashed drainer."""
     n = 0
     for raw in await r.lrange(keys.processing, 0, -1):
         await ledger.record_usage(json.loads(raw))
         await r.lrem(keys.processing, 1, raw)
         n += 1
     return n
+
+
+async def drain_forever(r, keys, ledger: Ledger, idle_s: float = 0.05, backoff_s: float = 1.0) -> None:
+    """The gateway's drain loop. A failed write leaves its record in the processing list (it is
+    retried first on the next pass), and the loop backs off and keeps going."""
+    while True:
+        try:
+            if not await drain_outbox(r, keys, ledger):
+                await asyncio.sleep(idle_s)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001 - keep draining; records stay in Redis until written
+            log.exception("outbox drain failed; retrying")
+            await asyncio.sleep(backoff_s)

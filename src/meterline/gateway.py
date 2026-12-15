@@ -32,7 +32,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from .config import Config
-from .ledger import Ledger, drain_outbox, recover_processing
+from .ledger import Ledger, drain_forever, drain_outbox
 from .prices import Model
 from .reserve import NaiveWallet, Wallet, connect
 from .tokens import count_messages, count_text
@@ -253,18 +253,6 @@ def create_app(cfg: Config) -> FastAPI:
     cache = Cache(cfg.cache_dir, cfg.cache_only) if cfg.cache_dir else None
     state: dict = {}
 
-    async def drain_forever():
-        r, wallet = state["redis"], state["metering"].wallet
-        while True:
-            try:
-                if not await drain_outbox(r, wallet.k, state["ledger"]):
-                    await asyncio.sleep(0.05)
-            except asyncio.CancelledError:
-                raise
-            except Exception:  # noqa: BLE001 - keep draining; records stay in Redis until written
-                log.exception("outbox drain failed; retrying")
-                await asyncio.sleep(1)
-
     async def sweep_forever():
         while True:
             await asyncio.sleep(min(30, cfg.hold_ttl_s / 4))
@@ -279,17 +267,22 @@ def create_app(cfg: Config) -> FastAPI:
         if cfg.mode != "off":
             r = connect(cfg.redis_url)
             state["redis"] = r
+            # Two connections: one for the outbox drainer, one for the HTTP handlers (top-ups).
+            state["drain_ledger"] = await Ledger.connect(cfg.database_url)
+            await state["drain_ledger"].migrate()
             state["ledger"] = await Ledger.connect(cfg.database_url)
-            await state["ledger"].migrate()
         state["metering"] = Metering(cfg, r)
         if r is not None:
-            await recover_processing(r, state["metering"].wallet.k, state["ledger"])
-            tasks = [asyncio.create_task(drain_forever()), asyncio.create_task(sweep_forever())]
+            k = state["metering"].wallet.k
+            await drain_outbox(r, k, state["drain_ledger"], batch=0)  # records a crashed gateway left in processing
+            tasks = [asyncio.create_task(drain_forever(r, k, state["drain_ledger"])), asyncio.create_task(sweep_forever())]
         yield
         for t in tasks:
             t.cancel()
         if r is not None:
-            await drain_outbox(r, state["metering"].wallet.k, state["ledger"], batch=100_000)
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await drain_outbox(r, state["metering"].wallet.k, state["drain_ledger"], batch=100_000)
+            await state["drain_ledger"].close()
             await state["ledger"].close()
             await r.aclose()
 
