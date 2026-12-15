@@ -34,7 +34,7 @@ flowchart LR
 
 Measured against a local mock provider that streams real OpenAssistant replies, five seeds per
 experiment, mean [min, max] across seeds. The overdraw, faults and latency runs were produced at
-commit `394d8ce`, the overhead run at `d4f5477`. Every number below is in [`results/summary.md`](results/summary.md),
+commit `fca8294`, the overhead run at `9eaf401`. Every number below is in [`results/summary.md`](results/summary.md),
 generated from the raw JSON in [`results/`](results).
 
 | Question | Naive check-then-charge | Reserve-and-settle |

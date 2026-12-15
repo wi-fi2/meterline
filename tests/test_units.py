@@ -47,3 +47,10 @@ def test_breaker_opens_after_consecutive_failures_and_half_opens_after_cooldown(
 def test_config_refuses_a_request_timeout_the_sweeper_could_outlive():
     with pytest.raises(ValueError):
         Config(models={}, hold_ttl_s=60, request_timeout_s=120)
+
+
+def test_smoke_results_never_record_the_provider_account_id():
+    from meterline.smoke import redact
+    msg = "Rate limit reached for model `m` in organization `org_9fakeid` service tier `on_demand`"
+    assert redact(msg) == "Rate limit reached for model `m` in organization `org_<redacted>` service tier `on_demand`"
+    assert redact("org_<redacted>") == "org_<redacted>"

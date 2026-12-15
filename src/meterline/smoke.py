@@ -13,6 +13,7 @@ import asyncio
 import contextlib
 import json
 import os
+import re
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -157,9 +158,17 @@ async def run(args) -> dict:
         }
 
 
+ACCOUNT_ID = re.compile(r"org_[a-z0-9]+")
+
+
+def redact(text: str) -> str:
+    """Provider error messages can name our account (Groq's 429s include the organisation id)."""
+    return ACCOUNT_ID.sub("org_<redacted>", text)
+
+
 def main(args) -> None:
     result = asyncio.run(run(args))
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(result, indent=1))
+    out.write_text(redact(json.dumps(result, indent=1)))
     print(json.dumps({k: {**result[k]["summary"], "books": result[k]["books"]} for k in ("primary", "fallback")}, indent=1))
