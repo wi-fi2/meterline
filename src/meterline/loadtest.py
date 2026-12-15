@@ -442,6 +442,57 @@ async def latency(pg: str, rd: str, out: Path, rounds: int, n: int, concurrency:
             "summary": summary, "per_request": per_mode}
 
 
+async def overhead(pg: str, rd: str, n: int, concurrency_levels=(1, 20)) -> dict:
+    """The metering steps alone, in this process, with no streams competing for the event loop:
+    estimate + hold price, reserve (one Redis script), settle (one Redis script), and the ledger
+    write the drainer does later (one Postgres transaction)."""
+    from .ledger import Ledger, drain_outbox
+    from .reserve import Wallet
+    cfg = load("examples/mock.toml")
+    model, data = cfg.models[MODEL], pairs()
+    db = f"oh_{uuid.uuid4().hex[:10]}"
+    with psycopg.connect(pg, autocommit=True) as c:
+        c.execute(f"CREATE DATABASE {db}")
+    led = await Ledger.connect(pg.rsplit("/", 1)[0] + "/" + db)
+    await led.migrate()
+    r = connect(rd)
+    out = {}
+    for conc in concurrency_levels:
+        w = Wallet(r, f"oh{uuid.uuid4().hex[:6]}:")
+        await w.topup("acme", "seed", 10**12)
+        times: dict[str, list[float]] = {"estimate_ms": [], "reserve_ms": [], "settle_ms": []}
+        sem = asyncio.Semaphore(conc)
+
+        async def one(i, w=w, sem=sem, times=times, conc=conc):
+            async with sem:
+                msgs = [{"role": "user", "content": data[i % len(data)]["prompt"]}]
+                t0 = time.perf_counter()
+                est = count_messages(msgs)
+                hold = model.hold(est, 256, cfg.prompt_margin, cfg.prompt_pad)
+                t1 = time.perf_counter()
+                await w.reserve("acme", f"a{i}", hold, f"k{i}")
+                t2 = time.perf_counter()
+                rec = {"attempt_id": f"{conc}-{i}", "customer_id": "acme", "model": MODEL, "status": "completed",
+                       "prompt_tokens": est, "completion_tokens": 200, "cost_paise": 10}
+                response = {"choices": [{"message": {"content": "x" * 800}}]}
+                await w.settle("acme", f"a{i}", model.price(est, 200), rec, f"k{i}", response)
+                t3 = time.perf_counter()
+                for k, a, b in (("estimate_ms", t0, t1), ("reserve_ms", t1, t2), ("settle_ms", t2, t3)):
+                    times[k].append(1000 * (b - a))
+
+        await asyncio.gather(*(one(i) for i in range(n)))
+        t0 = time.perf_counter()
+        written = await drain_outbox(r, w.k, led, batch=n)
+        ledger_ms = 1000 * (time.perf_counter() - t0) / max(written, 1)
+        out[f"concurrency_{conc}"] = {k: {"p50": round(pct(v, .5), 3), "p95": round(pct(v, .95), 3), "p99": round(pct(v, .99), 3)}
+                                      for k, v in times.items()}
+        out[f"concurrency_{conc}"]["ledger_write_ms_mean"] = round(ledger_ms, 3)
+        print(json.dumps({"concurrency": conc, **out[f"concurrency_{conc}"]}), flush=True)
+    await led.close()
+    await r.aclose()
+    return {"experiment": "overhead", "n": n, "results": out}
+
+
 async def run(args) -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -450,13 +501,15 @@ async def run(args) -> None:
         pg = os.environ.get("DATABASE_URL") or stack.enter_context(devservices.postgres())
         rd = os.environ.get("REDIS_URL") or stack.enter_context(devservices.redis())
         q = args.quick
-        todo = ["overdraw", "faults", "latency"] if args.experiment == "all" else [args.experiment]
+        todo = ["overdraw", "faults", "latency", "overhead"] if args.experiment == "all" else [args.experiment]
         for name in todo:
             t0 = time.time()
             if name == "overdraw":
                 res = await overdraw(pg, rd, out, 1 if q else args.seeds, 40 if q else 200, 10 if q else 50, 256, work)
             elif name == "faults":
                 res = await faults(pg, rd, out, 1 if q else args.seeds, 60 if q else 400, 256, work)
+            elif name == "overhead":
+                res = await overhead(pg, rd, 200 if q else 2000)
             else:
                 res = await latency(pg, rd, out, 1 if q else args.seeds, 60 if q else 300, 20, 128, work)
             res["wall_s"] = round(time.time() - t0, 1)

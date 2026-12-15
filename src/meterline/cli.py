@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> None:
     s.set_defaults(fn=cmd_report)
 
     s = sub.add_parser("loadtest", help="run the concurrency experiments against the mock upstream")
-    s.add_argument("experiment", choices=["overdraw", "faults", "latency", "all"])
+    s.add_argument("experiment", choices=["overdraw", "faults", "latency", "overhead", "all"])
     s.add_argument("--out", default="results")
     s.add_argument("--seeds", type=int, default=5)
     s.add_argument("--quick", action="store_true", help="small sizes, for CI")
