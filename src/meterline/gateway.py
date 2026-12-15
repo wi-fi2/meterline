@@ -68,6 +68,7 @@ class Call:
         self.err: UpstreamError | None = None
         self.settled: dict = {}
         self.ended = False
+        self.timing: dict[str, float] = {}  # time spent metering, reported back in the response
         self.started = time.monotonic()
 
     def tokens(self) -> tuple[int, int, str]:
@@ -113,15 +114,20 @@ class Metering:
             return None
         if not call.customer:
             return error(400, "missing_customer", "send the customer id in the X-Customer-Id header")
+        t0 = time.perf_counter()
         call.est_prompt = count_messages(call.messages)
         call.hold = call.model.hold(call.est_prompt, call.max_tokens, self.cfg.prompt_margin, self.cfg.prompt_pad)
+        t1 = time.perf_counter()
+        call.timing["estimate_ms"] = round(1000 * (t1 - t0), 3)
         if self.cfg.mode == "naive":
             available = await self.naive.available(call.customer)
+            call.timing["check_ms"] = round(1000 * (time.perf_counter() - t1), 3)
             if available < call.hold:
                 return error(402, "insufficient_balance", "balance too low for this request", available_paise=available,
                              required_paise=call.hold)
             return None
         res = await self.wallet.reserve(call.customer, call.attempt, call.hold, call.idem)
+        call.timing["reserve_ms"] = round(1000 * (time.perf_counter() - t1), 3)
         if res.status == "insufficient":
             return error(402, "insufficient_balance", "balance too low for this request's worst-case price",
                          available_paise=res.balance, required_paise=call.hold)
@@ -135,17 +141,21 @@ class Metering:
         if self.cfg.mode == "off" or call.ended:
             return
         call.ended = True
+        t0 = time.perf_counter()
         price, rec = call.price(), call.record()
         if self.cfg.mode == "naive":
             if price:
                 after = await self.naive.charge(call.customer, price, rec)
-                call.settled = {"charged_paise": price, "balance_paise": after}
+                call.timing["charge_ms"] = round(1000 * (time.perf_counter() - t0), 3)
+                call.settled = {"charged_paise": price, "balance_paise": after, "timing_ms": call.timing}
             return
         s = await self.wallet.settle(call.customer, call.attempt, price, rec, call.idem,
                                      call.response() if call.status == "completed" else None)
+        call.timing["settle_ms"] = round(1000 * (time.perf_counter() - t0), 3)
         if s.status != "ok":
             log.error("settle found no hold for attempt %s (swept?); %d paise not charged", call.attempt, price)
-        call.settled = {"charged_paise": s.charged, "uncollected_paise": s.uncollected, "balance_paise": s.balance}
+        call.settled = {"charged_paise": s.charged, "uncollected_paise": s.uncollected, "balance_paise": s.balance,
+                        "timing_ms": call.timing}
         if call.stream and call.stream.attempts:
             call.settled["failed_attempts"] = call.stream.attempts
 

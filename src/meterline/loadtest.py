@@ -63,6 +63,7 @@ class Result:
     tries: int = 0
     error: str = ""
     statuses: list = field(default_factory=list)
+    timing: dict = field(default_factory=dict)
 
 
 def pairs() -> list[dict]:
@@ -217,6 +218,7 @@ async def drive(client: httpx.AsyncClient, base: str, req: Req, rng: random.Rand
             if status == 200 and info["final"] is not None:
                 res.ttft_s, res.total_s, res.completed = info["ttft"], info["total"], True
                 res.charged = info["final"].get("meterline", {}).get("charged_paise")
+                res.timing = info["final"].get("meterline", {}).get("timing_ms", {})
                 res.replayed = info["replayed"]
                 return res
             if status in (402, 400, 404):
@@ -411,7 +413,8 @@ async def latency(pg: str, rd: str, out: Path, rounds: int, n: int, concurrency:
                 results = await run_requests(st.base, reqs, concurrency, rnd)
                 await st.settle_down()
             ok = [r for r in results if r.completed]
-            per_mode[mode] += [{"round": rnd, "idx": r.idx, "ttft_s": r.ttft_s, "total_s": r.total_s} for r in ok]
+            per_mode[mode] += [{"round": rnd, "idx": r.idx, "ttft_s": round(r.ttft_s, 5), "total_s": round(r.total_s, 5),
+                                "timing_ms": r.timing} for r in ok]
             print(json.dumps({"round": rnd, "mode": mode, "ok": len(ok),
                               "p95_ttft_ms": round(1000 * pct([r.ttft_s for r in ok], .95), 1),
                               "p95_total_ms": round(1000 * pct([r.total_s for r in ok], .95), 1)}), flush=True)
@@ -422,6 +425,14 @@ async def latency(pg: str, rd: str, out: Path, rounds: int, n: int, concurrency:
         summary[mode] = {"requests": len(t), **{f"{k}_{name}_ms": round(1000 * pct(v, q), 2)
                                                  for name, v in (("ttft", t), ("total", tot)) for k, q in (("p50", .5), ("p95", .95))}}
     for mode in ("naive", "reserve"):
+        # Server-side time spent metering, measured inside the gateway: before the upstream call
+        # (adds to time to first token) and after the stream (adds to time to last byte).
+        before = [sum(v for k, v in x["timing_ms"].items() if k in ("estimate_ms", "reserve_ms", "check_ms")) for x in per_mode[mode]]
+        after = [sum(v for k, v in x["timing_ms"].items() if k in ("settle_ms", "charge_ms")) for x in per_mode[mode]]
+        summary[mode]["server_metering_before_upstream_ms"] = {"p50": round(pct(before, .5), 3), "p95": round(pct(before, .95), 3),
+                                                               "p99": round(pct(before, .99), 3)}
+        summary[mode]["server_metering_after_stream_ms"] = {"p50": round(pct(after, .5), 3), "p95": round(pct(after, .95), 3),
+                                                            "p99": round(pct(after, .99), 3)}
         for metric in ("ttft_s", "total_s"):
             for q in (.5, .95):
                 off, this = ({(x["round"], x["idx"]): x[metric] for x in per_mode[m]} for m in ("off", mode))
