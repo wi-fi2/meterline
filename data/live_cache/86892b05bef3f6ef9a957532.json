@@ -1,0 +1,1 @@
+{"deployment": "gemini-flash-lite", "model": "gemini/gemini-3.5-flash-lite", "events": [["delta", "Ja, ich spre"], ["delta", "che Deutsch! Wie kann ich Ihnen helfen? \n\n(Yes, I speak German!"], ["delta", " How can I help you?)"], ["finish", "stop"], ["usage", 9, 28]]}

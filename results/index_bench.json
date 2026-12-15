@@ -1,0 +1,57 @@
+{
+ "customers": 2000,
+ "requests_per_customer": 500,
+ "postings": 2000000,
+ "database_size": "550 MB",
+ "load_s": 32.3,
+ "runs_per_query": 30,
+ "postgres": "14.24 (Homebrew)",
+ "wallet_balance": {
+  "index": "postings_account",
+  "with_index": {
+   "median_ms": 0.46,
+   "p95_ms": 1.02,
+   "plan": [
+    "Aggregate",
+    "Nested Loop",
+    "Index Only Scan on postings using postings_account",
+    "Index Scan on accounts using accounts_name_key"
+   ]
+  },
+  "without_index": {
+   "median_ms": 133.263,
+   "p95_ms": 143.847,
+   "plan": [
+    "Aggregate",
+    "Gather",
+    "Aggregate",
+    "Hash Join",
+    "Hash",
+    "Index Scan on accounts using accounts_name_key",
+    "Seq Scan on postings"
+   ]
+  }
+ },
+ "invoice_window": {
+  "index": "usage_customer_time",
+  "with_index": {
+   "median_ms": 1.989,
+   "p95_ms": 2.556,
+   "plan": [
+    "Aggregate",
+    "Bitmap Heap Scan on usage",
+    "Bitmap Index Scan using usage_customer_time"
+   ]
+  },
+  "without_index": {
+   "median_ms": 118.285,
+   "p95_ms": 140.723,
+   "plan": [
+    "Aggregate",
+    "Gather",
+    "Aggregate",
+    "Seq Scan on usage"
+   ]
+  }
+ }
+}

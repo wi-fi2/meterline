@@ -1,0 +1,645 @@
+{
+ "when": "2026-12-16 02:14:32 +0530",
+ "replay": false,
+ "config": "examples/live.toml",
+ "model": "chat-small",
+ "deployments": {
+  "groq-gpt-oss-120b": "groq/openai/gpt-oss-120b",
+  "gemini-flash-lite": "gemini/gemini-3.5-flash-lite"
+ },
+ "max_tokens": 512,
+ "primary": {
+  "summary": {
+   "requests": 30,
+   "with_usage": 29,
+   "errors": [
+    {
+     "status": 429,
+     "error": "{\"error\":{\"type\":\"upstream_error\",\"message\":\"MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\\\\n  \\\"error\\\": {\\\\n    \\\"code\\\": 429,\\\\n    \\\"message\\\": \\\"You exceeded your current quota, please check your plan and bi"
+    }
+   ],
+   "charged_matches_reported_usage": true,
+   "per_deployment": {
+    "groq-gpt-oss-120b": {
+     "requests": 26,
+     "prompt_reported_minus_estimate_tokens": [
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64,
+      64
+     ],
+     "prompt_relative_error": {
+      "mean": 0.6668,
+      "min": 0.2896,
+      "max": 0.8101
+     },
+     "bound_covers_reported_prompt_without_overhead": "0/26",
+     "calibrated_overhead_from_first_half": 64,
+     "bound_with_overhead_covers_second_half": "13/13",
+     "completion_above_max_tokens": 0,
+     "billed_completion_tokens": 11422,
+     "visible_completion_tokens": 7524,
+     "charged_paise": 338,
+     "held_paise": 390
+    },
+    "gemini-flash-lite": {
+     "requests": 3,
+     "prompt_reported_minus_estimate_tokens": [
+      -6,
+      -6,
+      -5
+     ],
+     "prompt_relative_error": {
+      "mean": -0.6048,
+      "min": -0.8571,
+      "max": -0.3571
+     },
+     "bound_covers_reported_prompt_without_overhead": "3/3",
+     "calibrated_overhead_from_first_half": 0,
+     "bound_with_overhead_covers_second_half": "2/2",
+     "completion_above_max_tokens": 0,
+     "billed_completion_tokens": 891,
+     "visible_completion_tokens": 861,
+     "charged_paise": 27,
+     "held_paise": 45
+    }
+   }
+  },
+  "breakers": {
+   "groq-gpt-oss-120b": "half-open",
+   "gemini-flash-lite": "closed"
+  },
+  "books": {
+   "ledger_balance_paise": 99635,
+   "available_paise": 99635,
+   "held_paise": 0,
+   "open_holds": 0,
+   "drift_paise": 0,
+   "trial_balance_paise": 0
+  },
+  "rows": [
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 2.998,
+    "est_prompt_tokens": 37,
+    "visible_completion_tokens": 388,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 101,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.456,
+    "est_prompt_tokens": 22,
+    "visible_completion_tokens": 416,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 86,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.947,
+    "est_prompt_tokens": 44,
+    "visible_completion_tokens": 308,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 108,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 2.406,
+    "est_prompt_tokens": 17,
+    "visible_completion_tokens": 356,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 81,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 2.12,
+    "est_prompt_tokens": 29,
+    "visible_completion_tokens": 440,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 93,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.453,
+    "est_prompt_tokens": 17,
+    "visible_completion_tokens": 453,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 81,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.457,
+    "est_prompt_tokens": 28,
+    "visible_completion_tokens": 347,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 92,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.242,
+    "est_prompt_tokens": 27,
+    "visible_completion_tokens": 443,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 91,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.437,
+    "est_prompt_tokens": 31,
+    "visible_completion_tokens": 107,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 95,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 0.384,
+    "est_prompt_tokens": 45,
+    "visible_completion_tokens": 51,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 109,
+    "reported_completion_tokens": 192,
+    "charged_paise": 6
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.4,
+    "est_prompt_tokens": 21,
+    "visible_completion_tokens": 452,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 85,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.467,
+    "est_prompt_tokens": 19,
+    "visible_completion_tokens": 420,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 83,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.313,
+    "est_prompt_tokens": 24,
+    "visible_completion_tokens": 363,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 88,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.577,
+    "est_prompt_tokens": 73,
+    "visible_completion_tokens": 75,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 137,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.348,
+    "est_prompt_tokens": 21,
+    "visible_completion_tokens": 486,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 85,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.397,
+    "est_prompt_tokens": 47,
+    "visible_completion_tokens": 377,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 111,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.367,
+    "est_prompt_tokens": 44,
+    "visible_completion_tokens": 280,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 108,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.846,
+    "est_prompt_tokens": 18,
+    "visible_completion_tokens": 276,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 82,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 0.837,
+    "est_prompt_tokens": 157,
+    "visible_completion_tokens": 21,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 221,
+    "reported_completion_tokens": 209,
+    "charged_paise": 7
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.518,
+    "est_prompt_tokens": 24,
+    "visible_completion_tokens": 466,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 88,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 0.882,
+    "est_prompt_tokens": 59,
+    "visible_completion_tokens": 12,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 123,
+    "reported_completion_tokens": 58,
+    "charged_paise": 3
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 0.662,
+    "est_prompt_tokens": 15,
+    "visible_completion_tokens": 32,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 79,
+    "reported_completion_tokens": 96,
+    "charged_paise": 3
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.638,
+    "est_prompt_tokens": 50,
+    "visible_completion_tokens": 338,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 114,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.635,
+    "est_prompt_tokens": 31,
+    "visible_completion_tokens": 439,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 95,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 0.67,
+    "est_prompt_tokens": 31,
+    "visible_completion_tokens": 62,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 95,
+    "reported_completion_tokens": 115,
+    "charged_paise": 4
+   },
+   {
+    "status": 200,
+    "deployment": "groq-gpt-oss-120b",
+    "hold_paise": 15,
+    "seconds": 1.777,
+    "est_prompt_tokens": 20,
+    "visible_completion_tokens": 116,
+    "error": null,
+    "failed_attempts": [],
+    "reported_prompt_tokens": 84,
+    "reported_completion_tokens": 512,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.082,
+    "est_prompt_tokens": 13,
+    "visible_completion_tokens": 192,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-120b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-120b` in organization `org_<redacted>` service tier `on_demand` on ",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 7,
+    "reported_completion_tokens": 194,
+    "charged_paise": 6
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.098,
+    "est_prompt_tokens": 19,
+    "visible_completion_tokens": 493,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-120b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-120b` in organization `org_<redacted>` service tier `on_demand` on ",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 14,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.061,
+    "est_prompt_tokens": 16,
+    "visible_completion_tokens": 176,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-120b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-120b` in organization `org_<redacted>` service tier `on_demand` on ",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 10,
+    "reported_completion_tokens": 189,
+    "charged_paise": 6
+   },
+   {
+    "status": 429,
+    "error": "{\"error\":{\"type\":\"upstream_error\",\"message\":\"MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\\\\n  \\\"error\\\": {\\\\n    \\\"code\\\": 429,\\\\n    \\\"message\\\": \\\"You exceeded your current quota, please check your plan and bi"
+   }
+  ]
+ },
+ "fallback": {
+  "summary": {
+   "requests": 5,
+   "with_usage": 5,
+   "errors": [],
+   "charged_matches_reported_usage": true,
+   "per_deployment": {
+    "gemini-flash-lite": {
+     "requests": 5,
+     "prompt_reported_minus_estimate_tokens": [
+      -8,
+      -7,
+      -6,
+      -6,
+      -4
+     ],
+     "prompt_relative_error": {
+      "mean": -0.3091,
+      "min": -0.5455,
+      "max": -0.16
+     },
+     "bound_covers_reported_prompt_without_overhead": "5/5",
+     "calibrated_overhead_from_first_half": 0,
+     "bound_with_overhead_covers_second_half": "3/3",
+     "completion_above_max_tokens": 0,
+     "billed_completion_tokens": 2442,
+     "visible_completion_tokens": 2358,
+     "charged_paise": 72,
+     "held_paise": 75
+    }
+   }
+  },
+  "breakers": {
+   "mock-429": "open",
+   "gemini-flash-lite": "closed"
+  },
+  "books": {
+   "ledger_balance_paise": 99928,
+   "available_paise": 99928,
+   "held_paise": 0,
+   "open_holds": 0,
+   "drift_paise": 0,
+   "trial_balance_paise": 0
+  },
+  "rows": [
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.073,
+    "est_prompt_tokens": 37,
+    "visible_completion_tokens": 404,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: OpenAIException - rate limited (injected)",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 29,
+    "reported_completion_tokens": 410,
+    "charged_paise": 12
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.021,
+    "est_prompt_tokens": 22,
+    "visible_completion_tokens": 478,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: OpenAIException - rate limited (injected)",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 16,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.02,
+    "est_prompt_tokens": 44,
+    "visible_completion_tokens": 479,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: OpenAIException - rate limited (injected)",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 37,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.007,
+    "est_prompt_tokens": 17,
+    "visible_completion_tokens": 490,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 11,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.017,
+    "est_prompt_tokens": 29,
+    "visible_completion_tokens": 507,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: OpenAIException - rate limited (injected)",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 25,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   }
+  ]
+ }
+}

@@ -1,0 +1,1 @@
+{"deployment": "gemini-flash-lite", "model": "gemini/gemini-3.5-flash-lite", "events": [["delta", "Jay'"], ["delta", "s brother is **John**. \n\nHere is why: Bob has two sons,"], ["delta", " John and Jay. Since Jay is one of them, his only brother must be John."], ["finish", "stop"], ["usage", 42, 37]]}

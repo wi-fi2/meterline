@@ -1,0 +1,1 @@
+{"deployment": "groq-gpt-oss-120b", "model": "groq/openai/gpt-oss-120b", "events": [["delta", "I"], ["delta", "\u2019m"], ["delta", " sorry"], ["delta", ","], ["delta", " but"], ["delta", " I"], ["delta", " can"], ["delta", "\u2019t"], ["delta", " help"], ["delta", " with"], ["delta", " that"], ["delta", "."], ["finish", "stop"], ["usage", 123, 58]]}

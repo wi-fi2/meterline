@@ -1,0 +1,896 @@
+{
+ "when": "2026-12-16 02:06:40 +0530",
+ "replay": false,
+ "config": "examples/live.toml",
+ "model": "chat-small",
+ "deployments": {
+  "groq-gpt-oss-20b": "groq/openai/gpt-oss-20b",
+  "gemini-flash-lite": "gemini/gemini-3.5-flash-lite"
+ },
+ "max_tokens": 512,
+ "primary": {
+  "summary": {
+   "requests": 30,
+   "with_usage": 26,
+   "errors": [
+    {
+     "status": 200,
+     "deployment": "gemini-flash-lite",
+     "hold_paise": 15,
+     "seconds": 1.716,
+     "est_prompt_tokens": 44,
+     "visible_completion_tokens": 287,
+     "error": {
+      "type": "upstream_error",
+      "message": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "meterline": {
+       "charged_paise": 0,
+       "uncollected_paise": 0,
+       "balance_paise": 99973,
+       "failed_attempts": [
+        {
+         "deployment": "groq-gpt-oss-20b",
+         "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+         "status": 429
+        }
+       ]
+      }
+     }
+    },
+    {
+     "status": 200,
+     "deployment": "gemini-flash-lite",
+     "hold_paise": 15,
+     "seconds": 6.804,
+     "est_prompt_tokens": 73,
+     "visible_completion_tokens": 35,
+     "error": {
+      "type": "upstream_error",
+      "message": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "meterline": {
+       "charged_paise": 0,
+       "uncollected_paise": 0,
+       "balance_paise": 99846,
+       "failed_attempts": [
+        {
+         "deployment": "groq-gpt-oss-20b",
+         "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+         "status": 429
+        }
+       ]
+      }
+     }
+    },
+    {
+     "status": 200,
+     "deployment": "gemini-flash-lite",
+     "hold_paise": 15,
+     "seconds": 2.067,
+     "est_prompt_tokens": 47,
+     "visible_completion_tokens": 14,
+     "error": {
+      "type": "upstream_error",
+      "message": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "meterline": {
+       "charged_paise": 0,
+       "uncollected_paise": 0,
+       "balance_paise": 99831,
+       "failed_attempts": [
+        {
+         "deployment": "groq-gpt-oss-20b",
+         "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+         "status": 429
+        }
+       ]
+      }
+     }
+    },
+    {
+     "status": 200,
+     "deployment": "gemini-flash-lite",
+     "hold_paise": 15,
+     "seconds": 5.047,
+     "est_prompt_tokens": 57,
+     "visible_completion_tokens": 240,
+     "error": {
+      "type": "upstream_error",
+      "message": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+      "meterline": {
+       "charged_paise": 0,
+       "uncollected_paise": 0,
+       "balance_paise": 99702,
+       "failed_attempts": [
+        {
+         "deployment": "groq-gpt-oss-20b",
+         "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+         "status": 429
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "charged_matches_reported_usage": true,
+   "per_deployment": {
+    "gemini-flash-lite": {
+     "requests": 26,
+     "prompt_reported_minus_estimate_tokens": [
+      -8,
+      -7,
+      -7,
+      -7,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -6,
+      -5,
+      -5,
+      -5,
+      -5,
+      -5,
+      -4,
+      -3,
+      -2,
+      1
+     ],
+     "prompt_relative_error": {
+      "mean": -0.3463,
+      "min": -0.8571,
+      "max": 0.0063
+     },
+     "bound_covers_reported_prompt_without_overhead": "26/26",
+     "calibrated_overhead_from_first_half": 0,
+     "bound_with_overhead_covers_second_half": "13/13",
+     "completion_above_max_tokens": 2,
+     "billed_completion_tokens": 10056,
+     "visible_completion_tokens": 9609,
+     "charged_paise": 298,
+     "held_paise": 390
+    }
+   }
+  },
+  "breakers": {
+   "groq-gpt-oss-20b": "open",
+   "gemini-flash-lite": "closed"
+  },
+  "books": {
+   "ledger_balance_paise": 99702,
+   "available_paise": 99702,
+   "held_paise": 0,
+   "open_holds": 0,
+   "drift_paise": 0,
+   "trial_balance_paise": 0
+  },
+  "rows": [
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 5.427,
+    "est_prompt_tokens": 37,
+    "visible_completion_tokens": 404,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 29,
+    "reported_completion_tokens": 410,
+    "charged_paise": 12
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 4.365,
+    "est_prompt_tokens": 22,
+    "visible_completion_tokens": 478,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 16,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 1.716,
+    "est_prompt_tokens": 44,
+    "visible_completion_tokens": 287,
+    "error": {
+     "type": "upstream_error",
+     "message": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+     "meterline": {
+      "charged_paise": 0,
+      "uncollected_paise": 0,
+      "balance_paise": 99973,
+      "failed_attempts": [
+       {
+        "deployment": "groq-gpt-oss-20b",
+        "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+        "status": 429
+       }
+      ]
+     }
+    }
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 2.469,
+    "est_prompt_tokens": 17,
+    "visible_completion_tokens": 490,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 11,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 3.705,
+    "est_prompt_tokens": 29,
+    "visible_completion_tokens": 507,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 25,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 5.639,
+    "est_prompt_tokens": 17,
+    "visible_completion_tokens": 519,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 10,
+    "reported_completion_tokens": 531,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 2.94,
+    "est_prompt_tokens": 28,
+    "visible_completion_tokens": 489,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 22,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 6.702,
+    "est_prompt_tokens": 27,
+    "visible_completion_tokens": 173,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 22,
+    "reported_completion_tokens": 186,
+    "charged_paise": 6
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 7.75,
+    "est_prompt_tokens": 31,
+    "visible_completion_tokens": 528,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 26,
+    "reported_completion_tokens": 531,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 6.048,
+    "est_prompt_tokens": 45,
+    "visible_completion_tokens": 36,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 42,
+    "reported_completion_tokens": 37,
+    "charged_paise": 2
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 10.978,
+    "est_prompt_tokens": 21,
+    "visible_completion_tokens": 511,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 14,
+    "reported_completion_tokens": 506,
+    "charged_paise": 14
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 3.132,
+    "est_prompt_tokens": 19,
+    "visible_completion_tokens": 481,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 14,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 7.247,
+    "est_prompt_tokens": 24,
+    "visible_completion_tokens": 492,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 18,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 6.804,
+    "est_prompt_tokens": 73,
+    "visible_completion_tokens": 35,
+    "error": {
+     "type": "upstream_error",
+     "message": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+     "meterline": {
+      "charged_paise": 0,
+      "uncollected_paise": 0,
+      "balance_paise": 99846,
+      "failed_attempts": [
+       {
+        "deployment": "groq-gpt-oss-20b",
+        "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+        "status": 429
+       }
+      ]
+     }
+    }
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 3.712,
+    "est_prompt_tokens": 21,
+    "visible_completion_tokens": 494,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 14,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 2.067,
+    "est_prompt_tokens": 47,
+    "visible_completion_tokens": 14,
+    "error": {
+     "type": "upstream_error",
+     "message": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+     "meterline": {
+      "charged_paise": 0,
+      "uncollected_paise": 0,
+      "balance_paise": 99831,
+      "failed_attempts": [
+       {
+        "deployment": "groq-gpt-oss-20b",
+        "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+        "status": 429
+       }
+      ]
+     }
+    }
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 4.099,
+    "est_prompt_tokens": 44,
+    "visible_completion_tokens": 457,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 42,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 6.954,
+    "est_prompt_tokens": 18,
+    "visible_completion_tokens": 488,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 12,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 4.954,
+    "est_prompt_tokens": 157,
+    "visible_completion_tokens": 55,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 158,
+    "reported_completion_tokens": 57,
+    "charged_paise": 3
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 6.976,
+    "est_prompt_tokens": 24,
+    "visible_completion_tokens": 483,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 18,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 1.071,
+    "est_prompt_tokens": 59,
+    "visible_completion_tokens": 29,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 54,
+    "reported_completion_tokens": 29,
+    "charged_paise": 1
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 10.11,
+    "est_prompt_tokens": 15,
+    "visible_completion_tokens": 27,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 9,
+    "reported_completion_tokens": 28,
+    "charged_paise": 1
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 8.399,
+    "est_prompt_tokens": 50,
+    "visible_completion_tokens": 400,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 44,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 8.143,
+    "est_prompt_tokens": 31,
+    "visible_completion_tokens": 485,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 25,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 2.044,
+    "est_prompt_tokens": 31,
+    "visible_completion_tokens": 229,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 25,
+    "reported_completion_tokens": 246,
+    "charged_paise": 7
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 8.856,
+    "est_prompt_tokens": 20,
+    "visible_completion_tokens": 493,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 14,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 9.108,
+    "est_prompt_tokens": 13,
+    "visible_completion_tokens": 192,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 7,
+    "reported_completion_tokens": 194,
+    "charged_paise": 6
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 2.212,
+    "est_prompt_tokens": 19,
+    "visible_completion_tokens": 493,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 14,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 8.895,
+    "est_prompt_tokens": 16,
+    "visible_completion_tokens": 176,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "groq-gpt-oss-20b",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 10,
+    "reported_completion_tokens": 189,
+    "charged_paise": 6
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 5.047,
+    "est_prompt_tokens": 57,
+    "visible_completion_tokens": 240,
+    "error": {
+     "type": "upstream_error",
+     "message": "MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later. Original exception: ServiceUnavailableError: litellm.ServiceUnavailableError: Vertex_ai_betaException - UNAVAILABLE - This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+     "meterline": {
+      "charged_paise": 0,
+      "uncollected_paise": 0,
+      "balance_paise": 99702,
+      "failed_attempts": [
+       {
+        "deployment": "groq-gpt-oss-20b",
+        "error": "RateLimitError: litellm.RateLimitError: RateLimitError: GroqException - Rate limit reached for model `openai/gpt-oss-20b` in organization `org_<redacted>` service tier `on_demand` on r",
+        "status": 429
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "fallback": {
+  "summary": {
+   "requests": 5,
+   "with_usage": 5,
+   "errors": [],
+   "charged_matches_reported_usage": true,
+   "per_deployment": {
+    "gemini-flash-lite": {
+     "requests": 5,
+     "prompt_reported_minus_estimate_tokens": [
+      -8,
+      -7,
+      -6,
+      -6,
+      -4
+     ],
+     "prompt_relative_error": {
+      "mean": -0.3091,
+      "min": -0.5455,
+      "max": -0.16
+     },
+     "bound_covers_reported_prompt_without_overhead": "5/5",
+     "calibrated_overhead_from_first_half": 0,
+     "bound_with_overhead_covers_second_half": "3/3",
+     "completion_above_max_tokens": 0,
+     "billed_completion_tokens": 2442,
+     "visible_completion_tokens": 2358,
+     "charged_paise": 72,
+     "held_paise": 75
+    }
+   }
+  },
+  "breakers": {
+   "mock-429": "open",
+   "gemini-flash-lite": "closed"
+  },
+  "books": {
+   "ledger_balance_paise": 99928,
+   "available_paise": 99928,
+   "held_paise": 0,
+   "open_holds": 0,
+   "drift_paise": 0,
+   "trial_balance_paise": 0
+  },
+  "rows": [
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.156,
+    "est_prompt_tokens": 37,
+    "visible_completion_tokens": 404,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: OpenAIException - rate limited (injected)",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 29,
+    "reported_completion_tokens": 410,
+    "charged_paise": 12
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.036,
+    "est_prompt_tokens": 22,
+    "visible_completion_tokens": 478,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: OpenAIException - rate limited (injected)",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 16,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 7.516,
+    "est_prompt_tokens": 44,
+    "visible_completion_tokens": 479,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: OpenAIException - rate limited (injected)",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 37,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.047,
+    "est_prompt_tokens": 17,
+    "visible_completion_tokens": 490,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "RateLimitError: litellm.RateLimitError: RateLimitError: OpenAIException - rate limited (injected)",
+      "status": 429
+     }
+    ],
+    "reported_prompt_tokens": 11,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   },
+   {
+    "status": 200,
+    "deployment": "gemini-flash-lite",
+    "hold_paise": 15,
+    "seconds": 0.006,
+    "est_prompt_tokens": 29,
+    "visible_completion_tokens": 507,
+    "error": null,
+    "failed_attempts": [
+     {
+      "deployment": "mock-429",
+      "error": "circuit open"
+     }
+    ],
+    "reported_prompt_tokens": 25,
+    "reported_completion_tokens": 508,
+    "charged_paise": 15
+   }
+  ]
+ }
+}
