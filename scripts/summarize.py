@@ -1,21 +1,13 @@
 """Turn results/*.json into results/summary.md: the tables the README quotes.
 
-Across seeds: mean and [min, max]. For counts of zero, a 95% Wilson upper bound on the rate.
+Across seeds: mean and [min, max] of the per-seed values. No pooled confidence bounds: the seeds
+are few and the requests within a seed are not independent.
 """
 
 import json
-import math
 from pathlib import Path
 
 R = Path("results")
-
-
-def wilson_upper(k: int, n: int, z: float = 1.96) -> float:
-    if n == 0:
-        return 1.0
-    p = k / n
-    denom = 1 + z * z / n
-    return (p + z * z / (2 * n) + z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / denom
 
 
 def agg(xs) -> str:
@@ -45,14 +37,17 @@ def overdraw(lines):
             ("refused with 402", lambda rs: agg(r["refused_402"] for r in rs)),
             ("charges that took the balance below zero", lambda rs: agg(r["charges_overdrawing"] for r in rs)),
             ("overdrawn at the end", lambda rs: rupees(r["overdrawn_paise"] for r in rs)),
+            ("owed but not collected (uncollected_paise)", lambda rs: agg(r["uncollected_paise"] for r in rs)),
             ("balance left unspent", lambda rs: rupees(r["unspent_paise"] for r in rs)),
             ("ledger trial balance (paise)", lambda rs: agg(r["trial_balance_paise"] for r in rs))]
     for label, f in rows:
         lines.append(f"| {label} | {f(by['naive'])} | {f(by['reserve'])} |")
-    total = sum(r["completed_charges"] for r in by["reserve"])
-    over = sum(r["charges_overdrawing"] for r in by["reserve"])
-    lines += ["", f"Reserve-and-settle: {over} of {total} charges overdrew across all seeds "
-              f"(95% upper bound on the rate {wilson_upper(over, total):.1%}).", ""]
+    per_seed = [(r["charges_overdrawing"], r["completed_charges"]) for r in by["reserve"]]
+    lines += ["", "Reserve-and-settle, charges that overdrew per seed: "
+              + ", ".join(f"{o} of {t}" for o, t in per_seed) + ". "
+              "Zero is guaranteed by construction, not estimated: the settle script never takes more than the available "
+              "balance and records any shortfall as uncollected. The experiment and the tests check that the code does "
+              "what the design says; they are not a statistical bound on a failure rate.", ""]
 
 
 def faults(lines):
@@ -73,6 +68,7 @@ def faults(lines):
             ("  (keys that were sent twice: duplicates + retries after success)", lambda rs: agg(dup_keys(r) for r in rs)),
             ("charges that took a balance below zero", lambda rs: agg(r["charges_overdrawing"] for r in rs)),
             ("tight customer overdrawn", lambda rs: rupees(r["customers"]["tight"]["overdrawn_paise"] for r in rs)),
+            ("owed but not collected, both customers (uncollected_paise)", lambda rs: agg(r["uncollected_paise"] for r in rs)),
             ("Redis vs ledger drift, both customers (paise)",
              lambda rs: agg(sum(abs(c["redis_ledger_drift_paise"]) for c in r["customers"].values()) for r in rs)),
             ("holds still open after the run",
@@ -84,10 +80,12 @@ def faults(lines):
             ("charged (paise)", lambda rs: agg(r["charged_paise"] for r in rs))]
     for label, f in rows:
         lines.append(f"| {label} | {f(by['naive'])} | {f(by['reserve'])} |")
-    keys = sum(dup_keys(r) for r in by["reserve"])
-    twice = sum(r["keys_charged_twice_or_more"] for r in by["reserve"])
-    lines += ["", f"Reserve-and-settle: {twice} of {keys} keys sent twice were charged twice "
-              f"(95% upper bound {wilson_upper(twice, keys):.1%}).", ""]
+    per_seed = [(r["keys_charged_twice_or_more"], dup_keys(r)) for r in by["reserve"]]
+    lines += ["", "Reserve-and-settle, keys charged twice per seed: " + ", ".join(f"{t} of {k} sent twice" for t, k in per_seed) + ".",
+              "",
+              "The naive arm has no idempotency store at all, so its double-charge row measures a missing feature, not a "
+              "race in a comparable design: every key the client sends twice is a separate request to it. The comparison "
+              "that isolates the race is the overdraw rows.", ""]
     calls = {}
     for r in by["reserve"]:
         for k, v in r["provider_calls"].items():
@@ -100,10 +98,14 @@ def faults(lines):
 
 
 def latency(lines):
-    d = json.loads((R / "latency.json").read_text())
+    d = json.loads((R / "invalid" / "latency.json").read_text())
     s = d["summary"]
-    lines += [f"## Latency: {d['n_per_round']} requests x {d['rounds']} rounds per mode, {d['concurrency']} at a time, "
+    lines += [f"## Latency (INVALID): {d['n_per_round']} requests x {d['rounds']} rounds per mode, {d['concurrency']} at a time, "
               f"max_tokens {d['max_tokens']}, local mock (80 ms to first token)",
+              "**This measurement is invalid and supports no claim.** It ran on a heavily shared laptop: between-round noise "
+              "is larger than any effect, both metered modes came out faster than no metering, and the bootstrap intervals "
+              "resample within rounds, so they are too narrow. Kept for the record; see results/invalid/README.md. "
+              "Use the overhead table above.", "",
               "Added latency is mode minus `off` over the same requests, with a 95% paired bootstrap interval.", "",
               "| mode | p50 TTFT | p95 TTFT | p50 total | p95 total | added p95 TTFT | added p95 total |",
               "|---|---|---|---|---|---|---|"]
@@ -143,7 +145,7 @@ def overhead(lines):
 
 def main():
     lines = ["# Results", "", "Generated by scripts/summarize.py from the JSON files in this directory.", ""]
-    for name, f in (("overdraw", overdraw), ("faults", faults), ("overhead", overhead), ("latency", latency)):
+    for name, f in (("overdraw", overdraw), ("faults", faults), ("overhead", overhead), ("invalid/latency", latency)):
         if (R / f"{name}.json").exists():
             f(lines)
     (R / "summary.md").write_text("\n".join(lines))
