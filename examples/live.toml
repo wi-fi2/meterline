@@ -1,0 +1,30 @@
+# Live providers on free tiers, for `meterline smoke`. Keys are read from the environment at call
+# time (GROQ_API_KEY, GEMINI_API_KEY) and never written anywhere.
+#
+# Costs are list prices converted at an assumed INR 88 per USD (an input, not a quote), in paise per
+# million tokens; checked 16 Dec 2026:
+#   Groq openai/gpt-oss-20b         $0.075 in / $0.30 out   -> 660 / 2640
+#   Google gemini-2.5-flash-lite    $0.10  in / $0.40 out   -> 880 / 3520
+# The sell price is the higher of the two costs plus 25%.
+
+[gateway]
+mode = "reserve"
+
+[models.chat-small]
+sell_in = 1100
+sell_out = 4400
+max_output = 1024
+default_max_tokens = 512
+deployments = ["groq-gpt-oss-20b", "gemini-flash-lite"]
+
+[deployments.groq-gpt-oss-20b]
+litellm_model = "groq/openai/gpt-oss-20b"
+api_key_env = "GROQ_API_KEY"
+cost_in = 660
+cost_out = 2640
+
+[deployments.gemini-flash-lite]
+litellm_model = "gemini/gemini-2.5-flash-lite"
+api_key_env = "GEMINI_API_KEY"
+cost_in = 880
+cost_out = 3520

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+graphify-out/
+.env
+node_modules/
+sdk/ts/dist/
+results/tmp/

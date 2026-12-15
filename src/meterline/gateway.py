@@ -1,0 +1,344 @@
+"""The OpenAI-compatible gateway: POST /v1/chat/completions, streaming or not.
+
+One request's life in the default `reserve` mode:
+
+1. Estimate prompt tokens locally and price the worst case: the prompt bound plus max_tokens of
+   output at the model's sell price. Reserve that amount (one Lua script). Not enough balance: 402.
+2. Open the upstream stream, falling back across deployments on 429/5xx before the first token.
+   No deployment answers: release the hold, return the error.
+3. Relay the stream. When it ends, settle (one Lua script) at the provider-reported usage:
+   - completed: charge the reported usage;
+   - client went away mid-stream: charge the prompt and the tokens already delivered;
+   - upstream failed mid-stream or the request ran past its deadline: charge nothing.
+   Settling runs shielded from cancellation, so a disconnect cannot skip it.
+
+`naive` mode is check-then-charge, for comparison; `off` does no metering at all.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import logging
+import os
+import time
+import uuid
+
+import anyio
+import redis.asyncio as aioredis
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+
+from .config import Config
+from .ledger import Ledger, drain_outbox, recover_processing
+from .prices import Model, prompt_bound
+from .reserve import NaiveWallet, Wallet, connect
+from .tokens import count_messages, count_text
+from .upstream import Breaker, Cache, Stream, UpstreamError, classify, open_stream
+
+log = logging.getLogger("meterline")
+PASSTHROUGH = ("temperature", "top_p", "stop", "seed", "presence_penalty", "frequency_penalty")
+
+
+def error(status: int, kind: str, message: str, **extra) -> JSONResponse:
+    return JSONResponse({"error": {"type": kind, "message": message, **extra}}, status)
+
+
+class Call:
+    """One attempt at one request: what was asked, what came back, and how it was settled."""
+
+    def __init__(self, cfg: Config, model: Model, body: dict, headers):
+        self.cfg, self.model = cfg, model
+        self.messages = body["messages"]
+        self.max_tokens = min(int(body.get("max_tokens") or body.get("max_completion_tokens") or model.default_max_tokens),
+                              model.max_output)
+        self.params = {"max_tokens": self.max_tokens, **{k: body[k] for k in PASSTHROUGH if k in body}}
+        self.customer = headers.get("x-customer-id")
+        self.agent, self.tool = headers.get("x-agent-id"), headers.get("x-tool")
+        self.idem = headers.get("idempotency-key")
+        self.attempt = uuid.uuid4().hex
+        self.est_prompt = self.hold = 0
+        self.stream: Stream | None = None
+        self.parts: list[str] = []
+        self.usage: tuple[int, int] | None = None
+        self.finish = None
+        self.status = "failed"
+        self.err: UpstreamError | None = None
+        self.settled: dict = {}
+        self.ended = False
+        self.started = time.monotonic()
+
+    def tokens(self) -> tuple[int, int, str]:
+        if self.usage:
+            return self.usage[0], self.usage[1], "reported"
+        return self.est_prompt, count_text("".join(self.parts)), "estimate"
+
+    def record(self) -> dict:
+        p, c, source = self.tokens() if self.stream else (0, 0, "none")
+        dep = self.stream.deployment if self.stream else None
+        return {"attempt_id": self.attempt, "customer_id": self.customer, "agent_id": self.agent, "tool": self.tool,
+                "idempotency_key": self.idem, "model": self.model.name, "deployment": dep.name if dep else None,
+                "status": self.status, "prompt_tokens": p, "completion_tokens": c, "est_prompt_tokens": self.est_prompt,
+                "usage_source": source, "cost_paise": dep.cost(p, c) if dep else 0}
+
+    def price(self) -> int:
+        """What the customer owes for this attempt, by outcome (see the module docstring)."""
+        if self.status == "failed" or self.stream is None:
+            return 0
+        p, c, _ = self.tokens()
+        return self.model.price(p, c)
+
+    def response(self) -> dict:
+        p, c, _ = self.tokens()
+        return {"id": f"chatcmpl-{self.attempt}", "object": "chat.completion", "created": int(time.time()), "model": self.model.name,
+                "choices": [{"index": 0, "message": {"role": "assistant", "content": "".join(self.parts)},
+                             "finish_reason": self.finish or "stop"}],
+                "usage": {"prompt_tokens": p, "completion_tokens": c, "total_tokens": p + c},
+                "meterline": self.settled}
+
+
+class Metering:
+    """Mode-specific money handling: `begin` before the upstream call, `end` after it."""
+
+    def __init__(self, cfg: Config, r: aioredis.Redis | None):
+        self.cfg = cfg
+        self.wallet = Wallet(r, cfg.prefix, cfg.hold_ttl_s, cfg.idempotency_ttl_s) if r is not None else None
+        self.naive = NaiveWallet(r, cfg.prefix) if r is not None else None
+
+    async def begin(self, call: Call):
+        """Returns a response to send instead of calling upstream, or None to go ahead."""
+        if self.cfg.mode == "off":
+            return None
+        if not call.customer:
+            return error(400, "missing_customer", "send the customer id in the X-Customer-Id header")
+        call.est_prompt = count_messages(call.messages)
+        bound = prompt_bound(call.est_prompt, self.cfg.prompt_margin, self.cfg.prompt_pad)
+        call.hold = call.model.price(bound, call.max_tokens)
+        if self.cfg.mode == "naive":
+            available = await self.naive.available(call.customer)
+            if available < call.hold:
+                return error(402, "insufficient_balance", "balance too low for this request", available_paise=available,
+                             required_paise=call.hold)
+            return None
+        res = await self.wallet.reserve(call.customer, call.attempt, call.hold, call.idem)
+        if res.status == "insufficient":
+            return error(402, "insufficient_balance", "balance too low for this request's worst-case price",
+                         available_paise=res.balance, required_paise=call.hold)
+        if res.status == "inflight":
+            return error(409, "idempotency_conflict", "a request with this Idempotency-Key is still in progress")
+        if res.status == "done":
+            return res.response
+        return None
+
+    async def end(self, call: Call) -> None:
+        if self.cfg.mode == "off" or call.ended:
+            return
+        call.ended = True
+        price, rec = call.price(), call.record()
+        if self.cfg.mode == "naive":
+            if price:
+                after = await self.naive.charge(call.customer, price, rec)
+                call.settled = {"charged_paise": price, "balance_paise": after}
+            return
+        s = await self.wallet.settle(call.customer, call.attempt, price, rec, call.idem,
+                                     call.response() if call.status == "completed" else None)
+        if s.status != "ok":
+            log.error("settle found no hold for attempt %s (swept?); %d paise not charged", call.attempt, price)
+        call.settled = {"charged_paise": s.charged, "uncollected_paise": s.uncollected, "balance_paise": s.balance}
+
+
+async def relay(call: Call, metering: Metering):
+    """Yield text deltas from upstream; settle exactly once when the stream ends however it ends."""
+    call.status = "aborted"
+    try:
+        async for ev in call.stream:
+            if ev[0] == "delta":
+                call.parts.append(ev[1])
+                yield ev[1]
+            elif ev[0] == "usage":
+                call.usage = (ev[1], ev[2])
+            elif ev[0] == "finish":
+                call.finish = ev[1]
+            if time.monotonic() - call.started > call.cfg.request_timeout_s:
+                raise UpstreamError("request deadline exceeded", 504, False, mid_stream=True)
+        call.status = "completed"
+    except Exception as exc:  # noqa: BLE001 - upstream failure mid-stream; the client is told below
+        call.status, call.err = "failed", classify(exc)
+    finally:
+        with anyio.CancelScope(shield=True):
+            await call.stream.aclose()
+            await metering.end(call)
+
+
+def sse(obj) -> str:
+    return f"data: {json.dumps(obj)}\n\n"
+
+
+def chunk(call_id: str, model: str, delta: dict, finish=None) -> dict:
+    return {"id": call_id, "object": "chat.completion.chunk", "created": int(time.time()), "model": model,
+            "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+
+
+class MeteredStream(StreamingResponse):
+    """Closes the body and settles even when the client vanished before or during streaming.
+
+    Starlette stops iterating a body when the client disconnects but does not close it; an
+    unclosed generator would leave the hold open until the sweeper finds it.
+    """
+
+    def __init__(self, call: Call, metering: Metering, headers: dict):
+        super().__init__(sse_stream(call, metering), media_type="text/event-stream", headers=headers)
+        self.call, self.metering = call, metering
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await self.body_iterator.aclose()
+                if not self.call.ended:  # never started streaming
+                    self.call.status = "aborted"
+                    await self.call.stream.aclose()
+                    await self.metering.end(self.call)
+
+
+async def sse_stream(call: Call, metering: Metering):
+    cid = f"chatcmpl-{call.attempt}"
+    yield sse(chunk(cid, call.model.name, {"role": "assistant", "content": ""}))
+    async with contextlib.aclosing(relay(call, metering)) as texts:
+        async for text in texts:
+            yield sse(chunk(cid, call.model.name, {"content": text}))
+    if call.status == "completed":
+        yield sse(chunk(cid, call.model.name, {}, call.finish or "stop"))
+        resp = call.response()
+        yield sse({"id": cid, "object": "chat.completion.chunk", "created": resp["created"], "model": call.model.name,
+                   "choices": [], "usage": resp["usage"], "meterline": call.settled})
+    else:
+        yield sse({"error": {"type": "upstream_error", "message": str(call.err), "meterline": call.settled}})
+    yield "data: [DONE]\n\n"
+
+
+def replay(stored: str, stream: bool):
+    """A completed response for a repeated Idempotency-Key: sent again, never charged again."""
+    resp = json.loads(stored)
+    headers = {"X-Meterline-Replayed": "true"}
+    if not stream:
+        return JSONResponse(resp, headers=headers)
+    choice = resp["choices"][0]
+
+    async def gen():
+        yield sse(chunk(resp["id"], resp["model"], {"role": "assistant", "content": choice["message"]["content"]}))
+        yield sse(chunk(resp["id"], resp["model"], {}, choice["finish_reason"]))
+        yield sse({"id": resp["id"], "object": "chat.completion.chunk", "created": resp["created"], "model": resp["model"],
+                   "choices": [], "usage": resp["usage"], "meterline": resp.get("meterline", {})})
+        yield "data: [DONE]\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream", headers=headers)
+
+
+def create_app(cfg: Config) -> FastAPI:
+    breakers: dict[str, Breaker] = {}
+    cache = Cache(cfg.cache_dir, cfg.cache_only) if cfg.cache_dir else None
+    state: dict = {}
+
+    async def drain_forever():
+        r, wallet = state["redis"], state["metering"].wallet
+        while True:
+            try:
+                if not await drain_outbox(r, wallet.k, state["ledger"]):
+                    await asyncio.sleep(0.05)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - keep draining; records stay in Redis until written
+                log.exception("outbox drain failed; retrying")
+                await asyncio.sleep(1)
+
+    async def sweep_forever():
+        while True:
+            await asyncio.sleep(min(30, cfg.hold_ttl_s / 4))
+            with contextlib.suppress(Exception):
+                if n := await state["metering"].wallet.sweep():
+                    log.warning("released %d expired holds", n)
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app: FastAPI):
+        tasks = []
+        r = None
+        if cfg.mode != "off":
+            r = connect(cfg.redis_url)
+            state["redis"] = r
+            state["ledger"] = await Ledger.connect(cfg.database_url)
+            await state["ledger"].migrate()
+        state["metering"] = Metering(cfg, r)
+        if r is not None:
+            await recover_processing(r, state["metering"].wallet.k, state["ledger"])
+            tasks = [asyncio.create_task(drain_forever()), asyncio.create_task(sweep_forever())]
+        yield
+        for t in tasks:
+            t.cancel()
+        if r is not None:
+            await drain_outbox(r, state["metering"].wallet.k, state["ledger"], batch=100_000)
+            await state["ledger"].close()
+            await r.aclose()
+
+    app = FastAPI(title="meterline", lifespan=lifespan)
+
+    def admin_ok(request: Request) -> bool:
+        token = os.environ.get("METERLINE_ADMIN_TOKEN")
+        return not token or request.headers.get("authorization") == f"Bearer {token}"
+
+    @app.post("/v1/chat/completions")
+    async def completions(request: Request):
+        try:
+            body = await request.json()
+            assert isinstance(body.get("messages"), list) and body["messages"]
+        except Exception:  # noqa: BLE001
+            return error(400, "invalid_request", "body must be JSON with a non-empty messages list")
+        model = cfg.models.get(body.get("model"))
+        if model is None:
+            return error(404, "model_not_found", f"unknown model {body.get('model')!r}; known: {sorted(cfg.models)}")
+        call, metering = Call(cfg, model, body, request.headers), state["metering"]
+        stream = bool(body.get("stream"))
+        early = await metering.begin(call)
+        if isinstance(early, str):
+            return replay(early, stream)
+        if early is not None:
+            return early
+        try:
+            call.stream = await open_stream(model, call.messages, call.params, breakers, cache, timeout=cfg.request_timeout_s)
+        except Exception as exc:  # noqa: BLE001 - nothing reached the client; release and report
+            call.err = classify(exc)
+            with anyio.CancelScope(shield=True):
+                await metering.end(call)
+            status = call.err.status if call.err.status < 500 or call.err.status == 504 else 502
+            return error(status, "upstream_error", str(call.err), meterline=call.settled)
+        headers = {"X-Meterline-Deployment": call.stream.deployment.name, "X-Meterline-Hold-Paise": str(call.hold)}
+        if stream:
+            return MeteredStream(call, metering, headers)
+        async for _ in relay(call, metering):
+            pass
+        if call.status != "completed":
+            return error(502, "upstream_error", str(call.err), meterline=call.settled)
+        return JSONResponse(call.response(), headers=headers)
+
+    @app.get("/v1/wallets/{customer}")
+    async def wallet(customer: str):
+        if cfg.mode == "off":
+            return error(404, "metering_off", "metering is off")
+        return await state["metering"].wallet.balance(customer)
+
+    @app.post("/v1/wallets/{customer}/topups")
+    async def topup(customer: str, request: Request):
+        if not admin_ok(request):
+            return error(401, "unauthorized", "admin token required")
+        body = await request.json()
+        amount, topup_id = int(body["amount_paise"]), str(body.get("topup_id") or uuid.uuid4().hex)
+        await state["ledger"].topup(customer, topup_id, amount)  # system of record first ...
+        status, balance = await state["metering"].wallet.topup(customer, topup_id, amount)  # ... then the hot path
+        return {"topup_id": topup_id, "status": status, "available_paise": balance}
+
+    @app.get("/healthz")
+    async def health():
+        return {"ok": True, "mode": cfg.mode, "breakers": {k: b.state for k, b in breakers.items()}}
+
+    return app

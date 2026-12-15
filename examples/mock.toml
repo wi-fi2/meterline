@@ -1,0 +1,25 @@
+# Keyless configuration: two deployments of a mock provider (`meterline mock`), so the gateway,
+# fallback and metering run with no API key. Prices are inputs chosen for the experiment, not quotes:
+# roughly a GPT-4o-class model (~INR 200 / 800 per million tokens in / out) sold at a 25% markup.
+
+[gateway]
+mode = "reserve"
+
+[models.mock-large]
+sell_in = 25000        # paise per million prompt tokens
+sell_out = 100000      # paise per million completion tokens
+max_output = 1024
+default_max_tokens = 512
+deployments = ["mock-primary", "mock-fallback"]
+
+[deployments.mock-primary]
+litellm_model = "openai/mock-large"
+api_base = "http://127.0.0.1:9100/v1"
+cost_in = 20000
+cost_out = 80000
+
+[deployments.mock-fallback]
+litellm_model = "openai/mock-large-fallback"
+api_base = "http://127.0.0.1:9100/v1"
+cost_in = 22000
+cost_out = 88000
