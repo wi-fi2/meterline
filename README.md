@@ -121,7 +121,15 @@ for await (const ev of ml.stream({ model: "mock-large", messages: [{ role: "user
 | Upstream fails mid-stream, or the request passes its deadline | nothing (the upstream cost is still recorded against us) | freed |
 | No deployment answers (all 429/5xx, or circuits open) | nothing; the hold is released | freed |
 | Same key while the first is still running | nothing; HTTP 409 | unchanged |
+| Same key with a different request body | nothing; HTTP 422 | unchanged |
 | Balance below the worst-case price | nothing; HTTP 402 with available and required paise | unchanged |
+| `max_tokens` not a positive integer, malformed body | nothing; HTTP 400, before anything is held | unchanged |
+
+The idempotency record stores a SHA-256 of the request body (without `stream`, since a stored
+response replays as either form), so a key reused for a different request is refused instead of
+replaying the wrong answer. The Lua scripts also refuse a negative hold, a negative price and a
+non-positive top-up, so a bad caller cannot turn a charge into a credit. A top-up retried with an
+id the ledger already holds must carry the amount the ledger recorded for it, or it gets HTTP 409.
 
 Prices are integer paise per million tokens, and a request's amount is rounded up to the next
 paisa once. If the provider reports more tokens than the hold assumed, the settle takes the excess
@@ -149,7 +157,8 @@ Accounts of four kinds (asset, liability, revenue, expense), signed postings (de
 
 A deferred constraint trigger rejects any entry that does not balance at commit, and triggers refuse
 `UPDATE`, `DELETE` and `TRUNCATE` on `journal`, `postings` and `usage`. Every entry has a unique
-idempotency key (`topup:<customer>:<id>`, `usage:<attempt>`), so the at-least-once outbox can
+idempotency key (`topup:["<customer>","<id>"]`, JSON so that no customer and id pair can be
+read as another, and `usage:<attempt>`), so the at-least-once outbox can
 deliver a record twice without effect. The load tests found one bug here: top-up keys were at
 first not scoped by customer, so a second customer reusing a top-up id was silently skipped in
 Postgres but credited in Redis. Reconciliation caught it as 324 paise of drift.

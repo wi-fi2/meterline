@@ -92,6 +92,12 @@ EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 """
 
+class TopupConflict(ValueError):
+    def __init__(self, topup_id: str, recorded: int | None, requested: int):
+        super().__init__(f"top-up {topup_id!r} was already recorded with {recorded} paise, not {requested}")
+        self.topup_id, self.recorded, self.requested = topup_id, recorded, requested
+
+
 KINDS = {"cash": "asset", "revenue": "revenue", "cogs": "expense"}
 
 
@@ -146,16 +152,30 @@ class Ledger:
         return row[0]
 
     async def topup(self, customer: str, topup_id: str, amount: int) -> bool:
-        if amount <= 0:
-            raise ValueError("top-up must be positive")
+        """Credit a wallet once per (customer, topup_id). True if written now, False if already written
+        with the same amount; TopupConflict if that id was already written with a different amount."""
+        if isinstance(amount, bool) or not isinstance(amount, int) or amount <= 0:
+            raise ValueError("top-up must be a positive integer number of paise")
+        # Top-up ids are the caller's, so they are unique per customer, not globally. JSON keeps the
+        # pair unambiguous: customer "a:b" with id "c" is not customer "a" with id "b:c".
+        key = "topup:" + json.dumps([customer, topup_id], separators=(",", ":"))
         try:
             async with self.lock, self.conn.transaction(), self.conn.cursor() as cur:
-                # Top-up ids are the caller's, so they are unique per customer, not globally.
-                return await self._entry(cur, f"topup:{customer}:{topup_id}", f"top-up {customer}",
-                                         [("cash", amount), (f"wallet:{customer}", -amount)]) is not None
+                if await self._entry(cur, key, f"top-up {customer}", [("cash", amount), (f"wallet:{customer}", -amount)]) is not None:
+                    return True
+                canonical = await self._topup_amount(cur, key)
+            if canonical != amount:
+                raise TopupConflict(topup_id, canonical, amount)
+            return False
         except Exception:
             self._accounts.clear()  # an account created in a rolled-back transaction does not exist
             raise
+
+    async def _topup_amount(self, cur, key: str) -> int | None:
+        await cur.execute("SELECT p.amount FROM journal j JOIN postings p ON p.journal_id = j.id "
+                          "JOIN accounts a ON a.id = p.account_id WHERE j.idempotency_key = %s AND a.name = 'cash'", (key,))
+        row = await cur.fetchone()
+        return None if row is None else int(row[0])
 
     async def record_usage(self, rec: dict) -> bool:
         """Write one settled request: its usage row and, if money moved, its journal entry.

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -32,7 +33,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from .config import Config
-from .ledger import Ledger, drain_forever, drain_outbox
+from .ledger import Ledger, TopupConflict, drain_forever, drain_outbox
 from .prices import Model
 from .reserve import NaiveWallet, Wallet, connect
 from .tokens import count_messages, count_text
@@ -46,18 +47,48 @@ def error(status: int, kind: str, message: str, **extra) -> JSONResponse:
     return JSONResponse({"error": {"type": kind, "message": message, **extra}}, status)
 
 
+def positive_int(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and v > 0
+
+
+def invalid_customer(customer: str | None) -> str | None:
+    """Redis keys put the customer id inside a {hash tag}, so a brace in it could make two customers' keys collide."""
+    if customer is not None and (not customer or len(customer) > 200 or "{" in customer or "}" in customer
+                                 or not customer.isprintable()):
+        return "customer ids are 1 to 200 printable characters without { or }"
+    return None
+
+
+def invalid_request(body) -> str | None:
+    """Why a chat request is malformed, checked before anything is held; None if it is fine."""
+    if not isinstance(body, dict) or not isinstance(body.get("messages"), list) or not body["messages"] \
+            or not all(isinstance(m, dict) for m in body["messages"]):
+        return "body must be JSON with a non-empty messages list"
+    for limit in ("max_tokens", "max_completion_tokens"):
+        if body.get(limit) is not None and not positive_int(body[limit]):
+            return f"{limit} must be a positive integer"
+    return None
+
+
+def body_hash(body: dict) -> str:
+    """Identifies a request for its Idempotency-Key. Streaming is left out: a stored response replays either way."""
+    same = {k: v for k, v in body.items() if k not in ("stream", "stream_options")}
+    return hashlib.sha256(json.dumps(same, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 class Call:
     """One attempt at one request: what was asked, what came back, and how it was settled."""
 
     def __init__(self, cfg: Config, model: Model, body: dict, headers):
         self.cfg, self.model = cfg, model
         self.messages = body["messages"]
-        self.max_tokens = min(int(body.get("max_tokens") or body.get("max_completion_tokens") or model.default_max_tokens),
-                              model.max_output)
+        self.max_tokens = min(body.get("max_tokens") or body.get("max_completion_tokens") or model.default_max_tokens,
+                              model.max_output)  # invalid_request has checked both are positive integers when present
         self.params = {"max_tokens": self.max_tokens, **{k: body[k] for k in PASSTHROUGH if k in body}}
         self.customer = headers.get("x-customer-id")
         self.agent, self.tool = headers.get("x-agent-id"), headers.get("x-tool")
         self.idem = headers.get("idempotency-key")
+        self.body_hash = body_hash(body) if self.idem else ""
         self.attempt = uuid.uuid4().hex
         self.est_prompt = self.hold = 0
         self.stream: Stream | None = None
@@ -114,6 +145,8 @@ class Metering:
             return None
         if not call.customer:
             return error(400, "missing_customer", "send the customer id in the X-Customer-Id header")
+        if why := invalid_customer(call.customer):
+            return error(400, "invalid_customer", why)
         t0 = time.perf_counter()
         call.est_prompt = count_messages(call.messages)
         call.hold = call.model.hold(call.est_prompt, call.max_tokens, self.cfg.prompt_margin, self.cfg.prompt_pad)
@@ -126,11 +159,13 @@ class Metering:
                 return error(402, "insufficient_balance", "balance too low for this request", available_paise=available,
                              required_paise=call.hold)
             return None
-        res = await self.wallet.reserve(call.customer, call.attempt, call.hold, call.idem)
+        res = await self.wallet.reserve(call.customer, call.attempt, call.hold, call.idem, call.body_hash)
         call.timing["reserve_ms"] = round(1000 * (time.perf_counter() - t1), 3)
         if res.status == "insufficient":
             return error(402, "insufficient_balance", "balance too low for this request's worst-case price",
                          available_paise=res.balance, required_paise=call.hold)
+        if res.status == "mismatch":
+            return error(422, "idempotency_key_reused", "this Idempotency-Key was used with a different request body")
         if res.status == "inflight":
             return error(409, "idempotency_conflict", "a request with this Idempotency-Key is still in progress")
         if res.status == "done":
@@ -296,9 +331,10 @@ def create_app(cfg: Config) -> FastAPI:
     async def completions(request: Request):
         try:
             body = await request.json()
-            assert isinstance(body.get("messages"), list) and body["messages"]
-        except Exception:  # noqa: BLE001
-            return error(400, "invalid_request", "body must be JSON with a non-empty messages list")
+        except ValueError:
+            body = None
+        if why := invalid_request(body):
+            return error(400, "invalid_request", why)
         model = cfg.models.get(body.get("model"))
         if model is None:
             return error(404, "model_not_found", f"unknown model {body.get('model')!r}; known: {sorted(cfg.models)}")
@@ -336,9 +372,23 @@ def create_app(cfg: Config) -> FastAPI:
     async def topup(customer: str, request: Request):
         if not admin_ok(request):
             return error(401, "unauthorized", "admin token required")
-        body = await request.json()
-        amount, topup_id = int(body["amount_paise"]), str(body.get("topup_id") or uuid.uuid4().hex)
-        await state["ledger"].topup(customer, topup_id, amount)  # system of record first ...
+        if why := invalid_customer(customer):
+            return error(400, "invalid_customer", why)
+        try:
+            body = await request.json()
+        except ValueError:
+            body = None
+        if not isinstance(body, dict) or not positive_int(body.get("amount_paise")):
+            return error(400, "invalid_request", "amount_paise must be a positive integer")
+        topup_id = body.get("topup_id") or uuid.uuid4().hex
+        if not isinstance(topup_id, str) or len(topup_id) > 200:
+            return error(400, "invalid_request", "topup_id must be a string of at most 200 characters")
+        amount = body["amount_paise"]
+        try:
+            # System of record first. A retried id must carry the amount the ledger recorded for it.
+            await state["ledger"].topup(customer, topup_id, amount)
+        except TopupConflict as exc:
+            return error(409, "topup_conflict", str(exc), recorded_paise=exc.recorded, requested_paise=exc.requested)
         status, balance = await state["metering"].wallet.topup(customer, topup_id, amount)  # ... then the hot path
         return {"topup_id": topup_id, "status": status, "available_paise": balance}
 
