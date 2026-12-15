@@ -208,7 +208,8 @@ falls back from Groq to Gemini earns much less than one Groq serves, and the rep
 Replies are the top-ranked assistant reply to the prompt from the OpenAssistant
 [oasst1](https://huggingface.co/datasets/OpenAssistant/oasst1) validation split (Apache-2.0):
 186 English conversation openers and their replies, in [`data/oasst1_pairs.jsonl`](data/oasst1_pairs.jsonl)
-(built by [`scripts/fetch_oasst1.py`](scripts/fetch_oasst1.py)). Replies stream three tokens per chunk,
+(built by [`scripts/fetch_oasst1.py`](scripts/fetch_oasst1.py); the Apache-2.0 licence and a notice of what was
+extracted are next to it in [`data/`](data)). Replies stream three tokens per chunk,
 12 ms apart, after 80 ms; they are cut at `max_tokens`. Usage is counted with the same tokenizer
 the gateway estimates with, so prompt estimates are exact against the mock. The live runs are where
 they are not. Faults are drawn per call from a generator seeded by the seed, the request and how
