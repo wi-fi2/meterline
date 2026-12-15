@@ -1,0 +1,1116 @@
+{
+ "experiment": "faults",
+ "faults": {
+  "p429": 0.05,
+  "p500": 0.05,
+  "p-disconnect": 0.03,
+  "p-slow": 0.05
+ },
+ "behaviours": {
+  "duplicate": 0.1,
+  "retry_after": 0.05,
+  "abort_then_retry": 0.05
+ },
+ "runs": [
+  {
+   "seed": 0,
+   "mode": "naive",
+   "n_logical": 400,
+   "client_attempts": 477,
+   "behaviours": {
+    "normal": 334,
+    "duplicate": 32,
+    "retry_after": 20,
+    "abort_then_retry": 14
+   },
+   "responses_completed": 329,
+   "replayed": 0,
+   "refused_402": 123,
+   "gave_up": 0,
+   "provider_calls": {
+    "429": 16,
+    "500": 18,
+    "client_closed": 1,
+    "completed": 337,
+    "upstream_disconnect": 13
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 37930,
+     "planned_paise": 3793,
+     "ledger_balance_paise": 33618,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 33618,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1858,
+     "planned_paise": 3716,
+     "ledger_balance_paise": -226,
+     "overdrawn_paise": 226,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": -226,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 6396,
+   "cost_paise": 5185,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 12,
+   "attempts_by_status": {
+    "aborted": 9,
+    "completed": 329
+   },
+   "completed_charges": 329,
+   "keys_charged_twice_or_more": 32,
+   "extra_completed_charges": 32,
+   "unanswered": []
+  },
+  {
+   "seed": 0,
+   "mode": "reserve",
+   "n_logical": 400,
+   "client_attempts": 533,
+   "behaviours": {
+    "normal": 334,
+    "duplicate": 32,
+    "retry_after": 20,
+    "abort_then_retry": 14
+   },
+   "responses_completed": 327,
+   "replayed": 32,
+   "refused_402": 126,
+   "gave_up": 1,
+   "provider_calls": {
+    "429": 15,
+    "500": 18,
+    "client_closed": 2,
+    "completed": 301,
+    "upstream_disconnect": 11
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 37930,
+     "planned_paise": 3793,
+     "ledger_balance_paise": 34074,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 34074,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1858,
+     "planned_paise": 3716,
+     "ledger_balance_paise": 3,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 3,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 5711,
+   "cost_paise": 4704,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 0,
+   "attempts_by_status": {
+    "aborted": 8,
+    "completed": 295,
+    "failed": 14
+   },
+   "completed_charges": 295,
+   "keys_charged_twice_or_more": 0,
+   "extra_completed_charges": 0,
+   "unanswered": [
+    {
+     "idx": 31,
+     "key": "s1000-r31",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    }
+   ]
+  },
+  {
+   "seed": 1,
+   "mode": "naive",
+   "n_logical": 400,
+   "client_attempts": 486,
+   "behaviours": {
+    "normal": 325,
+    "duplicate": 44,
+    "retry_after": 19,
+    "abort_then_retry": 12
+   },
+   "responses_completed": 335,
+   "replayed": 0,
+   "refused_402": 125,
+   "gave_up": 0,
+   "provider_calls": {
+    "429": 23,
+    "500": 22,
+    "client_closed": 1,
+    "completed": 341,
+    "upstream_disconnect": 14
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 36340,
+     "planned_paise": 3634,
+     "ledger_balance_paise": 32110,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 32110,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1905,
+     "planned_paise": 3811,
+     "ledger_balance_paise": -179,
+     "overdrawn_paise": 179,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": -179,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 6314,
+   "cost_paise": 5134,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 10,
+   "attempts_by_status": {
+    "aborted": 7,
+    "completed": 335
+   },
+   "completed_charges": 335,
+   "keys_charged_twice_or_more": 45,
+   "extra_completed_charges": 45,
+   "unanswered": []
+  },
+  {
+   "seed": 1,
+   "mode": "reserve",
+   "n_logical": 400,
+   "client_attempts": 626,
+   "behaviours": {
+    "normal": 325,
+    "duplicate": 44,
+    "retry_after": 19,
+    "abort_then_retry": 12
+   },
+   "responses_completed": 335,
+   "replayed": 44,
+   "refused_402": 120,
+   "gave_up": 3,
+   "provider_calls": {
+    "429": 22,
+    "500": 19,
+    "client_closed": 2,
+    "completed": 298,
+    "upstream_disconnect": 11
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 36340,
+     "planned_paise": 3634,
+     "ledger_balance_paise": 32646,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 32646,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1905,
+     "planned_paise": 3811,
+     "ledger_balance_paise": 26,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 26,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 5573,
+   "cost_paise": 4619,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 0,
+   "attempts_by_status": {
+    "aborted": 9,
+    "completed": 291,
+    "failed": 16
+   },
+   "completed_charges": 291,
+   "keys_charged_twice_or_more": 0,
+   "extra_completed_charges": 0,
+   "unanswered": [
+    {
+     "idx": 8,
+     "key": "s1001-r8",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 20,
+     "key": "s1001-r20",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 36,
+     "key": "s1001-r36",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    }
+   ]
+  },
+  {
+   "seed": 2,
+   "mode": "naive",
+   "n_logical": 400,
+   "client_attempts": 469,
+   "behaviours": {
+    "normal": 337,
+    "duplicate": 33,
+    "retry_after": 18,
+    "abort_then_retry": 12
+   },
+   "responses_completed": 338,
+   "replayed": 0,
+   "refused_402": 113,
+   "gave_up": 0,
+   "provider_calls": {
+    "429": 14,
+    "500": 24,
+    "client_closed": 5,
+    "completed": 342,
+    "upstream_disconnect": 7
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 36690,
+     "planned_paise": 3669,
+     "ledger_balance_paise": 32468,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 32468,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1932,
+     "planned_paise": 3864,
+     "ledger_balance_paise": -323,
+     "overdrawn_paise": 323,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": -323,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 6477,
+   "cost_paise": 5271,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 17,
+   "attempts_by_status": {
+    "aborted": 9,
+    "completed": 338
+   },
+   "completed_charges": 338,
+   "keys_charged_twice_or_more": 40,
+   "extra_completed_charges": 40,
+   "unanswered": []
+  },
+  {
+   "seed": 2,
+   "mode": "reserve",
+   "n_logical": 400,
+   "client_attempts": 578,
+   "behaviours": {
+    "normal": 337,
+    "duplicate": 33,
+    "retry_after": 18,
+    "abort_then_retry": 12
+   },
+   "responses_completed": 324,
+   "replayed": 32,
+   "refused_402": 119,
+   "gave_up": 6,
+   "provider_calls": {
+    "429": 13,
+    "500": 21,
+    "client_closed": 5,
+    "completed": 297,
+    "upstream_disconnect": 7
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 36690,
+     "planned_paise": 3669,
+     "ledger_balance_paise": 32937,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 32937,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1932,
+     "planned_paise": 3864,
+     "ledger_balance_paise": 12,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 12,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 5673,
+   "cost_paise": 4664,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 0,
+   "attempts_by_status": {
+    "aborted": 10,
+    "completed": 292,
+    "failed": 9
+   },
+   "completed_charges": 292,
+   "keys_charged_twice_or_more": 0,
+   "extra_completed_charges": 0,
+   "unanswered": [
+    {
+     "idx": 22,
+     "key": "s1002-r22",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 28,
+     "key": "s1002-r28",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 31,
+     "key": "s1002-r31",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 32,
+     "key": "s1002-r32",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 39,
+     "key": "s1002-r39",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 195,
+     "key": "s1002-r195",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    }
+   ]
+  },
+  {
+   "seed": 3,
+   "mode": "naive",
+   "n_logical": 400,
+   "client_attempts": 489,
+   "behaviours": {
+    "normal": 326,
+    "duplicate": 40,
+    "retry_after": 19,
+    "abort_then_retry": 15
+   },
+   "responses_completed": 328,
+   "replayed": 0,
+   "refused_402": 129,
+   "gave_up": 0,
+   "provider_calls": {
+    "429": 20,
+    "500": 28,
+    "client_closed": 4,
+    "completed": 336,
+    "upstream_disconnect": 16
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 36180,
+     "planned_paise": 3618,
+     "ledger_balance_paise": 31861,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 31861,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1845,
+     "planned_paise": 3690,
+     "ledger_balance_paise": -138,
+     "overdrawn_paise": 138,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": -138,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 6302,
+   "cost_paise": 5131,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 7,
+   "attempts_by_status": {
+    "aborted": 12,
+    "completed": 328
+   },
+   "completed_charges": 328,
+   "keys_charged_twice_or_more": 40,
+   "extra_completed_charges": 40,
+   "unanswered": []
+  },
+  {
+   "seed": 3,
+   "mode": "reserve",
+   "n_logical": 400,
+   "client_attempts": 606,
+   "behaviours": {
+    "normal": 326,
+    "duplicate": 40,
+    "retry_after": 19,
+    "abort_then_retry": 15
+   },
+   "responses_completed": 324,
+   "replayed": 32,
+   "refused_402": 125,
+   "gave_up": 8,
+   "provider_calls": {
+    "429": 16,
+    "500": 26,
+    "client_closed": 5,
+    "completed": 299,
+    "upstream_disconnect": 16
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 36180,
+     "planned_paise": 3618,
+     "ledger_balance_paise": 32470,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 32470,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1845,
+     "planned_paise": 3690,
+     "ledger_balance_paise": 7,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 7,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 5548,
+   "cost_paise": 4655,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 0,
+   "attempts_by_status": {
+    "aborted": 12,
+    "completed": 292,
+    "failed": 20
+   },
+   "completed_charges": 292,
+   "keys_charged_twice_or_more": 0,
+   "extra_completed_charges": 0,
+   "unanswered": [
+    {
+     "idx": 3,
+     "key": "s1003-r3",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 4,
+     "key": "s1003-r4",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 9,
+     "key": "s1003-r9",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 11,
+     "key": "s1003-r11",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 13,
+     "key": "s1003-r13",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 16,
+     "key": "s1003-r16",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 29,
+     "key": "s1003-r29",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 39,
+     "key": "s1003-r39",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    }
+   ]
+  },
+  {
+   "seed": 4,
+   "mode": "naive",
+   "n_logical": 400,
+   "client_attempts": 490,
+   "behaviours": {
+    "normal": 318,
+    "duplicate": 37,
+    "retry_after": 21,
+    "abort_then_retry": 24
+   },
+   "responses_completed": 334,
+   "replayed": 0,
+   "refused_402": 128,
+   "gave_up": 0,
+   "provider_calls": {
+    "429": 16,
+    "500": 27,
+    "client_closed": 8,
+    "completed": 342,
+    "upstream_disconnect": 10
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 38020,
+     "planned_paise": 3802,
+     "ledger_balance_paise": 33642,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 33642,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1939,
+     "planned_paise": 3878,
+     "ledger_balance_paise": -261,
+     "overdrawn_paise": 261,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": -261,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 6578,
+   "cost_paise": 5334,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 13,
+   "attempts_by_status": {
+    "aborted": 16,
+    "completed": 334
+   },
+   "completed_charges": 334,
+   "keys_charged_twice_or_more": 40,
+   "extra_completed_charges": 40,
+   "unanswered": []
+  },
+  {
+   "seed": 4,
+   "mode": "reserve",
+   "n_logical": 400,
+   "client_attempts": 608,
+   "behaviours": {
+    "normal": 318,
+    "duplicate": 37,
+    "retry_after": 21,
+    "abort_then_retry": 24
+   },
+   "responses_completed": 333,
+   "replayed": 39,
+   "refused_402": 125,
+   "gave_up": 4,
+   "provider_calls": {
+    "429": 14,
+    "500": 24,
+    "client_closed": 6,
+    "completed": 304,
+    "upstream_disconnect": 8
+   },
+   "customers": {
+    "ample": {
+     "balance_paise": 38020,
+     "planned_paise": 3802,
+     "ledger_balance_paise": 34069,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 34069,
+     "redis_held_paise": 0
+    },
+    "tight": {
+     "balance_paise": 1939,
+     "planned_paise": 3878,
+     "ledger_balance_paise": 10,
+     "overdrawn_paise": 0,
+     "redis_ledger_drift_paise": 0,
+     "redis_available_paise": 10,
+     "redis_held_paise": 0
+    }
+   },
+   "trial_balance_paise": 0,
+   "charged_paise": 5880,
+   "cost_paise": 4831,
+   "uncollected_paise": 0,
+   "charges_overdrawing": 0,
+   "attempts_by_status": {
+    "aborted": 16,
+    "completed": 294,
+    "failed": 10
+   },
+   "completed_charges": 294,
+   "keys_charged_twice_or_more": 0,
+   "extra_completed_charges": 0,
+   "unanswered": [
+    {
+     "idx": 8,
+     "key": "s1004-r8",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 13,
+     "key": "s1004-r13",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 19,
+     "key": "s1004-r19",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    },
+    {
+     "idx": 39,
+     "key": "s1004-r39",
+     "behaviour": "duplicate",
+     "status": 409,
+     "ttft_s": null,
+     "total_s": null,
+     "completed": false,
+     "charged": null,
+     "replayed": false,
+     "tries": 8,
+     "error": "409",
+     "statuses": [
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+     ],
+     "timing": {}
+    }
+   ]
+  }
+ ],
+ "wall_s": 578.8,
+ "python": "3.12.14"
+}
