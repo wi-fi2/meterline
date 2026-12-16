@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>meterline: a prepaid LLM wallet that cannot go negative</title>
+<meta name="description" content="An OpenAI-compatible LLM gateway that holds each request's worst-case price before it starts. {{n}} concurrent streams on a balance for {{m}}: the naive design overdrew {{naiveOverdrawnMean}} on average, reserve-and-settle {{reserveOverdrawnMax}}.">
+<meta name="theme-color" content="#FAF7F0">
+<link rel="icon" href="/meterline/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://wi-fi2.github.io/meterline/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="meterline: a prepaid LLM wallet that cannot go negative">
+<meta property="og:description" content="{{n}} concurrent streams on a balance for {{m}}. Naive check-then-charge overdrew {{naiveOverdrawnMean}} on average; reserve-and-settle {{reserveOverdrawnMax}}.">
+<meta property="og:url" content="https://wi-fi2.github.io/meterline/">
+<meta property="og:image" content="https://wi-fi2.github.io/meterline/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="mark" href="./" aria-label="meterline, top of page"><span class="mark-m" aria-hidden="true">m</span>meterline</a>
+    <nav aria-label="Sections">
+      <a href="#try">Replay</a>
+      <a href="#results">Results</a>
+      <a href="#limits">Limits</a>
+      <a href="https://github.com/{{meta.repo}}">Source<span aria-hidden="true"> ↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero wrap" aria-labelledby="h1">
+  <p class="account">Statement of account: one customer, {{n}} requests at once, {{seeds}} seeds</p>
+  <h1 id="h1">A prepaid wallet for LLM calls that cannot go negative.</h1>
+  <p class="lede">{{n}} streaming requests hit one customer's balance at the same moment. The balance pays for {{m}} of them. meterline is a gateway that holds each request's worst-case price before the model is called, then settles at the price the provider reports.</p>
+
+  <div class="closing" role="group" aria-label="Closing balances">
+    <div class="col col-naive">
+      <p class="col-h">Naive check-then-charge</p>
+      <p class="fig red"><span class="sr-only">Overdrawn by </span>{{#naiveOverdrawnMean}}</p>
+      <p class="col-note">overdrawn on average, {{#naiveOverdrawnMin}} to {{#naiveOverdrawnMax}} across seeds. All {{#naiveServed}} requests passed the balance check, because none had finished when the others looked.</p>
+    </div>
+    <div class="col col-reserve">
+      <p class="col-h">Reserve-and-settle</p>
+      <p class="fig green"><span class="sr-only">Overdrawn by </span>{{#reserveOverdrawnMax}}</p>
+      <p class="col-note">overdrawn in every seed. {{#reserveBelowMax}} charges took the balance below zero; the settle script never takes more than is there.</p>
+    </div>
+  </div>
+
+  <figure class="hero-fig">
+    {{frag:hero}}
+    <figcaption>Closing balance after the overdraw run, one mark per seed. Source: {{#seeds}} seeds in <a href="{{meta.blob}}results/overdraw.json">results/overdraw.json</a>.</figcaption>
+    <details class="table-toggle"><summary>Show the numbers as a table</summary>{{frag:seeds}}</details>
+  </figure>
+</section>
+
+<section class="part wrap" id="problem" aria-labelledby="problem-h">
+  <h2 id="problem-h" class="gutter">The problem</h2>
+  <div class="body prose">
+    <p class="big">Counting tokens is easy. Charging for them under concurrency is not.</p>
+    <p>A streaming request's price is known only when its stream ends, seconds after it starts. The obvious gateway checks the balance, calls the model, and subtracts afterwards. When {{n}} requests arrive together, every one of them reads the same untouched balance, every one passes, and the charges land later, one after another, on money that is already gone.</p>
+    <p>In the recorded runs that design took {{#naiveBelowMean}} charges below zero on average ({{#naiveBelowMin}} to {{#naiveBelowMax}}). Nothing failed loudly. The ledger balanced to the paisa (trial balance {{#trialMaxAbs}}); it simply recorded a customer owing money they never prepaid.</p>
+  </div>
+</section>
+
+<section class="part wrap" id="try" aria-labelledby="try-h">
+  <h2 id="try-h" class="gutter">Try it: replay the race</h2>
+  <div class="body">
+    <p class="prose">Two ledgers take the same {{n}} requests. Pick a seed, then play or step through. Each line says what happened to one request: <b class="tag tag-served">SERVED</b>, <b class="tag tag-refused">REFUSED 402</b> or <b class="tag tag-over">OVERDRAWN</b>.</p>
+    <div id="replay" class="replay" data-src="data/replay.json">
+      <p class="replay-loading">The replay loads when you scroll to it. <noscript>It needs JavaScript; the per-seed totals are in the table under the chart at the top of the page.</noscript></p>
+    </div>
+    <p class="note"><b>Re-enacted.</b> The results record each run's totals, not the order of events, so the order and the per-request amounts here are re-enacted: replies that finish first are charged first, and every hold is the same size. The totals are exact for each seed: requests served and refused, paise charged, charges below zero and the closing balance, from <a href="{{meta.blob}}results/overdraw.json">results/overdraw.json</a> and <a href="{{meta.blob}}results/faults.json">results/faults.json</a>.</p>
+  </div>
+</section>
+
+<section class="part wrap" id="how" aria-labelledby="how-h">
+  <h2 id="how-h" class="gutter">How it works</h2>
+  <div class="body">
+    <ol class="steps">
+      <li><h3>Reserve</h3><p>Before calling the model, one Redis Lua script holds the request's worst case: a bound on the prompt plus <code>max_tokens</code> of output. If the available balance cannot cover it, the request gets HTTP 402 and nothing is held. Two requests can never be promised the same paisa, because the check and the hold are one atomic step.</p></li>
+      <li><h3>Stream</h3><p>The gateway streams the reply through LiteLLM. If a provider answers 429 or 5xx before the first token, it falls back to the next deployment; each has a circuit breaker. Once text has reached the client, a second provider cannot continue it.</p></li>
+      <li><h3>Settle</h3><p>When the stream ends, a second Lua script charges the usage the provider reports and returns the rest of the hold. If the provider reports more than the hold assumed, it takes only what is available and records the rest as <code>uncollected_paise</code>. The balance cannot go below zero.</p></li>
+    </ol>
+    <div class="two">
+      <div>
+        <h3>Redis is the hot path, Postgres is the record</h3>
+        <p>The settle script appends a usage record to an outbox in the same Lua call, so a charge cannot exist in Redis without its record. A drainer writes each record into an append-only, double-entry ledger in integer paise, idempotent on the attempt id. Triggers refuse <code>UPDATE</code>, <code>DELETE</code> and unbalanced entries. <code>meterline reconcile</code> checks that Redis and the ledger agree.</p>
+      </div>
+      <table class="ledger-def">
+        <caption>Postings per event (debit positive)</caption>
+        <thead><tr><th scope="col">Event</th><th scope="col">Postings</th></tr></thead>
+        <tbody>
+          <tr><td>Top-up of X</td><td><code>cash +X</code><br><code>wallet:&lt;customer&gt; −X</code></td></tr>
+          <tr><td>Request charged C, upstream cost K</td><td><code>wallet:&lt;customer&gt; +C</code>, <code>revenue −C</code><br><code>cogs +K</code>, <code>payable:&lt;deployment&gt; −K</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="two">
+      <div>
+        <h3>Any OpenAI client works</h3>
+        <p>Send <code>X-Customer-Id</code> and, optionally, <code>Idempotency-Key</code>, <code>X-Agent-Id</code> and <code>X-Tool</code> for attribution. A retried key gets the stored response back, uncharged. A TypeScript client with no runtime dependencies is in <a href="https://github.com/{{meta.repo}}/tree/{{meta.sha}}/sdk/ts">sdk/ts</a>.</p>
+      </div>
+<pre class="code" tabindex="0" aria-label="TypeScript SDK example"><code>const ml = new Meterline({
+  baseUrl: "http://localhost:8080",
+  customerId: "acme", agentId: "planner",
+});
+for await (const ev of ml.stream({
+  model: "mock-large",
+  messages: [{ role: "user", content: "hi" }],
+  idempotencyKey: "k2",
+})) {
+  if (ev.type === "delta") process.stdout.write(ev.text);
+  else console.log("charged", ev.charge.charged_paise);
+}</code></pre>
+    </div>
+  </div>
+</section>
+
+<section class="part wrap" id="results" aria-labelledby="results-h">
+  <h2 id="results-h" class="gutter">Results</h2>
+  <div class="body">
+    <p class="prose">Against a local mock provider that streams real OpenAssistant replies, {{#seeds}} seeds per experiment, mean [min, max] across seeds. Every figure links to the file it comes from.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison table">
+    <table class="compare">
+      <thead><tr><th scope="col">Question</th><th scope="col">Naive check-then-charge</th><th scope="col">Reserve-and-settle</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">{{#n}} concurrent streams, balance covers {{#m}}: overdrawn at the end</th><td class="red">{{#naiveOverdrawnMean}} [{{#naiveOverdrawnMin}}, {{#naiveOverdrawnMax}}]</td><td class="green">{{#reserveOverdrawnMax}} in every seed</td></tr>
+        <tr><th scope="row">Charges that took the balance below zero</th><td class="red">{{#naiveBelowMean}} [{{#naiveBelowMin}}, {{#naiveBelowMax}}]</td><td class="green">{{#reserveBelowMax}} in every seed</td></tr>
+        <tr><th scope="row">Requests served on a balance that pays for {{#m}}</th><td>all {{#naiveServed}}</td><td>{{#reserveServedMean}} [{{#reserveServedMin}}, {{#reserveServedMax}}]; {{#reserveUnspentMean}} left unspent</td></tr>
+        <tr><th scope="row">Faults and retries: idempotency keys charged for two completions</th><td>{{#faultsChargedTwiceNaiveMean}} [{{#faultsChargedTwiceNaiveMin}}, {{#faultsChargedTwiceNaiveMax}}] of {{#faultsSentTwiceMean}} sent twice; it has no idempotency store</td><td class="green">{{#faultsChargedTwiceReserveTotal}} of {{#faultsKeysTwiceTotal}} keys sent twice, all seeds</td></tr>
+        <tr><th scope="row">Faults: customer with a tight balance overdrawn</th><td class="red">{{#faultsTightNaiveMean}} [{{#faultsTightNaiveMin}}, {{#faultsTightNaiveMax}}]</td><td class="green">{{#faultsTightReserveMax}} in every seed</td></tr>
+        <tr><th scope="row">Redis vs Postgres ledger after every faults run</th><td>{{#faultsDriftNaive}} paise drift</td><td>{{#faultsDriftReserve}} paise drift</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="finding">
+      <p class="finding-fig">{{#faultsChargedTwiceReserveTotal}} of {{#faultsKeysTwiceTotal}}</p>
+      <p>idempotency keys charged twice under reserve-and-settle, across {{#seeds}} faulted runs of {{#faultsLogical}} requests each, with 429s, 500s, dropped streams, duplicate sends and retries injected. A retried key gets the stored response back. The naive arm has no idempotency store, so its double charges show a missing feature, not a race; the overdraw rows are the comparison that isolates the race.</p>
+    </div>
+
+    <h3 class="sub">Groq bills {{#groqOverhead}} prompt tokens nobody sent</h3>
+    <div class="two two-chart">
+      <div class="prose">
+        <p>Against the live free tiers, Groq's gpt-oss-120b billed exactly {{#groqOverhead}} more prompt tokens than a local tokenizer counts, on all {{#groqRequests}} requests: consistent with a fixed chat-format preamble the provider adds. Without a correction the hold's prompt bound covered the billed prompt on {{#groqCoversWithout}}. meterline now has a per-deployment <code>prompt_overhead</code>; calibrated on the first half ({{#groqCalibrated}} tokens), it covers {{#groqCoversWith}} in the second.</p>
+        <p>The same model billed {{#groqBilled}} completion tokens while streaming {{#groqVisible}} of visible text, so {{#groqHiddenPct}} of the bill never appeared as text. That fits hidden reasoning tokens, but the provider's usage did not break them out, so it is not proven. Gemini reported more completion tokens than <code>max_tokens</code> on {{#geminiAboveMax}} requests. A gateway that meters the text it relays undercharges.</p>
+      </div>
+      <figure>
+        {{frag:groq}}
+        <figcaption>Source: <a href="{{meta.blob}}results/smoke.json">results/smoke.json</a> and <a href="{{meta.blob}}results/smoke-run1-groq-20b-quota-exhausted.json">run 1</a>.</figcaption>
+        <details class="table-toggle"><summary>Show the numbers as a table</summary>{{frag:groqTable}}</details>
+      </figure>
+    </div>
+
+    <h3 class="sub">The indexes behind invoices and reconciliation</h3>
+    <div class="two two-chart">
+      <div class="prose">
+        <p>On a synthetic ledger of {{#ixCustomers}} customers × {{#ixPerCustomer}} requests ({{#ixPostings}} postings, {{#ixRuns}} runs per query), a covering index on <code>postings (account_id) INCLUDE (amount)</code> turns a customer's balance into an index-only scan: {{#ixBalanceWith}} median instead of {{#ixBalanceWithout}}, about {{#ixBalanceX}} faster. An index on <code>usage (customer_id, created_at)</code> takes a 30-day invoice from {{#ixInvoiceWithout}} to {{#ixInvoiceWith}}. The hot path reads balances from Redis; these serve reconciliation, invoices and reports.</p>
+        <p>The metering steps alone, one request at a time over {{#ohN}} requests, cost {{#ohEstimate}} to estimate, {{#ohReserve}} to reserve and {{#ohSettle}} to settle at the median.</p>
+      </div>
+      <figure>
+        {{frag:index}}
+        <figcaption>Source: <a href="{{meta.blob}}results/index_bench.json">results/index_bench.json</a>, <a href="{{meta.blob}}results/overhead.json">results/overhead.json</a>.</figcaption>
+        <details class="table-toggle"><summary>Show the numbers as a table</summary>{{frag:indexTable}}</details>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="part wrap" id="limits" aria-labelledby="limits-h">
+  <h2 id="limits-h" class="gutter">Honest limits</h2>
+  <div class="body">
+    <ul class="limits">
+      <li><h3>The guarantee turns customers away</h3><p>A hold assumes the full <code>max_tokens</code> of output, so on a balance that pays for {{#m}} requests at their actual prices, only {{#reserveServedMean}} [{{#reserveServedMin}}, {{#reserveServedMax}}] of {{#n}} got through and {{#reserveRefusedMin}} to {{#reserveRefusedMax}} were refused with 402. That is the price of never overdrawing, measured rather than hidden.</p></li>
+      <li><h3>Money is left unspent</h3><p>Those runs closed with {{#reserveUnspentMean}} [{{#reserveUnspentMin}}, {{#reserveUnspentMax}}] still in the wallet. A smarter hold, such as a per-customer quantile of past output lengths topped up mid-stream, would trade some of the guarantee for admission. It is not built.</p></li>
+      <li><h3>End-to-end latency was not validly measured</h3><p>The latency run happened on a shared laptop under heavy load; the unmetered baseline came out slower than both metered modes. It is kept in <a href="{{meta.blob}}results/invalid/README.md">results/invalid/</a>, labelled invalid, and supports no claim. Only the isolated step costs above are usable.</p></li>
+      <li><h3>The naive baseline is the weakest one</h3><p>It is check-then-charge with no idempotency store. A stronger baseline, an atomic <code>DECRBY</code> of the expected price with a refund, or <code>SELECT … FOR UPDATE</code> on a Postgres wallet row, would not overdraw at admission either, and is the fair comparison for admission rate and cost. It is planned, not built.</p></li>
+      <li><h3>Zero in {{#seeds}} seeds is not a statistic</h3><p>Zero overdraws is a property of the settle script, which the load test and unit tests check. It is not a statistical bound on a failure rate, so no confidence bound is quoted.</p></li>
+      <li><h3>Smaller things</h3><p>Under faults, {{#faultsGaveUp}} of {{#faultsLogicalTotal}} requests gave up after repeated 409s while their twin was still streaming. The load-test runs predate later bug fixes they did not exercise, and were not repeated. One Redis holds everything, so Redis Cluster is not supported. There is no auth: the customer is whatever <code>X-Customer-Id</code> says.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="part wrap" id="links" aria-labelledby="links-h">
+  <h2 id="links-h" class="gutter">Links</h2>
+  <div class="body">
+    <ul class="link-list">
+      <li><a href="https://github.com/{{meta.repo}}">Repository on GitHub</a><span>gateway, wallet, ledger, load tests, MIT licence</span></li>
+      <li><a href="https://github.com/{{meta.repo}}#try-it-in-a-minute">Try it in a minute</a><span>runs against a local mock provider, no API key</span></li>
+      <li><a href="{{meta.blob}}results/summary.md">results/summary.md</a><span>every load-test table, generated from the raw JSON</span></li>
+      <li><a href="https://github.com/{{meta.repo}}/tree/{{meta.sha}}/results">results/</a><span>the raw files this page reads</span></li>
+      <li><a href="https://github.com/{{meta.repo}}/tree/{{meta.sha}}/sdk/ts">sdk/ts</a><span>TypeScript client, no runtime dependencies</span></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Vaibhav Arya · <a href="https://github.com/wi-fi2">GitHub<span aria-hidden="true"> ↗</span></a> · <a href="https://github.com/{{meta.repo}}/tree/{{meta.sha}}/site">Source for this page</a> · Numbers from results/ @ <a href="https://github.com/{{meta.repo}}/tree/{{meta.sha}}/results"><code>{{meta.short}}</code></a></p>
+  </div>
+</footer>
+</body>
+</html>
