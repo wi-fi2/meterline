@@ -1,5 +1,7 @@
 # meterline
 
+**Live site:** [wi-fi2.github.io/meterline](https://wi-fi2.github.io/meterline/)
+
 **An OpenAI-compatible LLM gateway with a prepaid wallet that never overdraws.** meterline sits in
 front of model providers. It charges each customer's prepaid balance for the tokens their requests
 actually use, and it refuses a request before it starts when the balance cannot cover it.
