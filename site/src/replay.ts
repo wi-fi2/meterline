@@ -118,7 +118,7 @@ export async function mount(host: HTMLElement) {
   fwd.type = 'button';
   const end = el('button', '', 'End');
   end.type = 'button';
-  end.setAttribute('aria-label', 'Jump to the end');
+  end.setAttribute('aria-label', 'End: jump to the last step');
   const scrub = el('div', 'rp-scrub');
   const range = el('input');
   range.type = 'range';
